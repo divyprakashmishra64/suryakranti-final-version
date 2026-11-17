@@ -1,0 +1,18 @@
+.ota-toast {
+  position: fixed;
+  z-index: 8;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  display: flex;
+  max-width: calc(100% - 24px);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--info-bg);
+  color: var(--info-text);
+  box-shadow: var(--shadow);
+}
+.ota-toast button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-width: 44px; min-height: 44px; padding: 6px 9px; text-align: start; font-size: .79rem; font-weight: 700;
+}
+.ota-toast button:focus-visible { outline-offset: -2px; }

@@ -1,0 +1,139 @@
+"use client";
+
+import { ClipboardCheck, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { BigButton } from "@/components/BigButton";
+import { Card } from "@/components/Card";
+import { stationName } from "@/components/map-hub/map-copy";
+import { StatusMessage } from "@/components/Screen";
+import { useI18n } from "@/lib/i18n";
+import { assistanceTypes, sahayataGateway, sahayataStations, type Assistance, type SahayataPass, type SahayataPreset, type TravelerProfile } from "@/lib/services/sahayata-gateway";
+import { DigitalPass } from "./DigitalPass";
+
+function upcomingArrival() {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  }).format(Date.now() + 30 * 60_000).replace(" ", "T");
+}
+
+export function Booking({ riderId, stationId, setStation, profile, setProfile }: {
+  riderId: string;
+  stationId: string;
+  setStation: (station: string) => void;
+  profile: TravelerProfile;
+  setProfile: (profile: TravelerProfile) => void;
+}) {
+  const { language, t } = useI18n();
+  const [arrival, setArrival] = useState("");
+  const [aids, setAids] = useState<Assistance[]>([]);
+  const [preset, setPreset] = useState<SahayataPreset>();
+  const [pass, setPass] = useState<SahayataPass>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<"time" | "aid" | "service">();
+  const [repeated, setRepeated] = useState(false);
+  const arrivalField = useRef<HTMLInputElement>(null);
+  const firstAid = useRef<HTMLInputElement>(null);
+  const passHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    void sahayataGateway.lastPreset(riderId).then((saved) => {
+      if (active) setPreset(saved);
+    }, () => {});
+    return () => { active = false; };
+  }, [riderId]);
+
+  useEffect(() => {
+    if (pass) passHeading.current?.focus();
+  }, [pass]);
+
+  function repeat() {
+    if (!preset) return;
+    setArrival(upcomingArrival());
+    setStation(preset.stationId);
+    setProfile(preset.profile);
+    setAids(preset.aids);
+    setError(undefined);
+    setRepeated(true);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const timestamp = Date.parse(`${arrival}+05:30`);
+    if (!Number.isFinite(timestamp) || timestamp <= Date.now()) {
+      setError("time");
+      arrivalField.current?.focus();
+      return;
+    }
+    if (!aids.length) {
+      setError("aid");
+      firstAid.current?.focus();
+      return;
+    }
+    setBusy(true);
+    setError(undefined);
+    setRepeated(false);
+    const choices = { stationId, profile, aids };
+    try {
+      setPass(await sahayataGateway.book(riderId, choices, new Date(timestamp).toISOString()));
+      setPreset(choices);
+    } catch {
+      setError("service");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <Card as="section" variant="glass" className="sahayata-booking" aria-labelledby="sahayata-booking-heading">
+      <div className="sahayata-section-head">
+        <div>
+          <h2 id="sahayata-booking-heading"><span aria-hidden="true">2</span>{t("sahayata.booking")}</h2>
+          <p>{t("sahayata.demoBooking")}</p>
+        </div>
+        <BigButton variant="secondary" className="sahayata-repeat" disabled={!preset || busy}
+          title={preset ? undefined : t("sahayata.noPreset")} icon={<RotateCcw size={17} aria-hidden="true" />} onClick={repeat}>
+          {t("sahayata.repeat")}
+        </BigButton>
+      </div>
+      {repeated && <StatusMessage>{t("sahayata.repeated")}</StatusMessage>}
+      <form className="sahayata-form" onSubmit={submit} aria-busy={busy}>
+        <div className="sahayata-form-fields">
+          <div className="field">
+            <label htmlFor="sahayata-station">{t("sahayata.station")}</label>
+            <select id="sahayata-station" value={stationId} disabled={busy} onChange={(event) => setStation(event.currentTarget.value)}>
+              {sahayataStations.map((station) => <option key={station.id} value={station.id}>{stationName(station, language)}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="sahayata-arrival">{t("sahayata.arrival")}</label>
+            <input ref={arrivalField} id="sahayata-arrival" type="datetime-local" required disabled={busy} value={arrival}
+              aria-invalid={error === "time" || undefined} aria-describedby={error === "time" ? "sahayata-time-error" : undefined}
+              onChange={(event) => { setArrival(event.currentTarget.value); if (error === "time") setError(undefined); }} />
+            {error === "time" && <p className="sahayata-error" id="sahayata-time-error" role="alert">{t("sahayata.arrivalError")}</p>}
+          </div>
+        </div>
+        <fieldset className="sahayata-aids" disabled={busy} aria-describedby={error === "aid" ? "sahayata-aids-error" : undefined}>
+          <legend>{t("sahayata.aids")}</legend>
+          <div>
+            {assistanceTypes.map((aid, index) => <label key={aid}>
+              <input type="checkbox" ref={index === 0 ? firstAid : undefined} checked={aids.includes(aid)} onChange={(event) => {
+                const checked = event.currentTarget.checked;
+                setAids((current) => checked ? [...current, aid] : current.filter((item) => item !== aid));
+                if (error === "aid") setError(undefined);
+              }} />
+              <span>{t(`sahayata.${aid}`)}</span>
+            </label>)}
+          </div>
+          {error === "aid" && <p className="sahayata-error" id="sahayata-aids-error" role="alert">{t("sahayata.aidError")}</p>}
+        </fieldset>
+        {error === "service" && <StatusMessage tone="error">{t("app.error")}</StatusMessage>}
+        <BigButton className="sahayata-book-submit" type="submit" disabled={busy} icon={<ClipboardCheck size={20} aria-hidden="true" />}>
+          {t(busy ? "trip.working" : "sahayata.createPass")}
+        </BigButton>
+      </form>
+    </Card>
+    {pass && <DigitalPass pass={pass} headingRef={passHeading} key={pass.id} />}
+  </>;
+}

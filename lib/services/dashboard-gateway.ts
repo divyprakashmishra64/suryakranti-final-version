@@ -1,0 +1,91 @@
+import type { Language } from "../i18n";
+import { trips } from "./index";
+import { editSample, readSample } from "./store";
+
+type Peer = { id: string; name: string; relationship: "friend" | "community"; credits: number };
+
+export type LeaderboardMember = Peer & { cheered: boolean } | {
+  id: string;
+  relationship: "self";
+  credits: number;
+};
+
+type LocalizedText = { en: string } & Partial<Record<Language, string>>;
+
+export type PlantingDrive = {
+  id: string;
+  name: LocalizedText;
+  organizer: LocalizedText;
+  fundedCredits: number;
+};
+
+export type DashboardData = {
+  isSample: boolean;
+  impact: {
+    streakDays: number;
+    savedKg: number;
+    activeTrips: number;
+    treeEquivalent: number;
+  };
+  members: LeaderboardMember[];
+  drives: PlantingDrive[];
+};
+
+interface DashboardGateway {
+  load(riderId: string): Promise<DashboardData>;
+  setCheer(riderId: string, memberId: string, cheered: boolean): Promise<void>;
+}
+
+const peers: Peer[] = [
+  { id: "peer-kabir", name: "Kabir Ansari", relationship: "friend", credits: 365 },
+  { id: "peer-farah", name: "Farah Siddiqui", relationship: "community", credits: 268 },
+  { id: "peer-meera", name: "Meera Srivastava", relationship: "friend", credits: 428 },
+  { id: "peer-vihaan", name: "Vihaan Tiwari", relationship: "community", credits: 214 },
+];
+
+const drives: PlantingDrive[] = [
+  {
+    id: "gomti",
+    name: { en: "Gomti riverbank planting", hi: "गोमती तट पर वृक्षारोपण", awa: "गोमती किनारे पेड़ लगाव" },
+    organizer: { en: "Riverbank volunteer group (demo NGO)", hi: "नदी तट स्वयंसेवी समूह (नमूना संस्था)", awa: "नदी किनारा स्वयंसेवी दल (नमूना संस्था)" },
+    fundedCredits: 2400,
+  },
+  {
+    id: "kukrail",
+    name: { en: "Kukrail native saplings", hi: "कुकरैल में देशी पौधे", awa: "कुकरैल मा देसी पौधा" },
+    organizer: { en: "Native tree collective (demo NGO)", hi: "देशी वृक्ष समूह (नमूना संस्था)", awa: "देसी पेड़ दल (नमूना संस्था)" },
+    fundedCredits: 1800,
+  },
+];
+
+// Keep the sample store behind the same interface a future authenticated API can implement.
+export const dashboardGateway: DashboardGateway = {
+  async load(riderId) {
+    const [openTrip, cheers] = await Promise.all([
+      trips.getOpen(riderId),
+      readSample((state) => new Set(state.dashboardCheers?.[riderId])),
+    ]);
+    return {
+      isSample: true,
+      impact: { streakDays: 7, savedKg: 14.2, activeTrips: openTrip ? 1 : 0, treeEquivalent: 0.7 },
+      members: [
+        ...peers.map((peer) => ({ ...peer, cheered: cheers.has(peer.id) })),
+        { id: riderId, relationship: "self", credits: 310 },
+      ],
+      drives: [...drives],
+    };
+  },
+  setCheer(riderId, memberId, cheered) {
+    return editSample((state, now) => {
+      const session = state.sessions.rider;
+      if (session?.id !== riderId || Date.parse(session.expiresAt) <= now || !peers.some(({ id }) => id === memberId)) {
+        throw new Error("Cheer unavailable");
+      }
+      const entries = state.dashboardCheers ??= {};
+      const members = new Set(entries[riderId]);
+      if (cheered) members.add(memberId);
+      else members.delete(memberId);
+      entries[riderId] = [...members];
+    });
+  },
+};

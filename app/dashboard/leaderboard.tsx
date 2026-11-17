@@ -1,0 +1,47 @@
+"use client";
+
+import { CarFront, Wallet } from "lucide-react";
+import { BigButton } from "@/components/BigButton";
+import { useRiderSession } from "@/components/AppShell";
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
+import { FriendsLeaderboard } from "@/components/dashboard/FriendsLeaderboard";
+import { ImpactOverview, RiderProfile } from "@/components/dashboard/ImpactOverview";
+import { PlantingDrives } from "@/components/dashboard/PlantingDrives";
+import { useDashboard } from "@/components/dashboard/use-dashboard";
+import { Screen, StatusMessage } from "@/components/Screen";
+import { useI18n } from "@/lib/i18n";
+import { walletPath } from "@/lib/services/wallet-upi-gateway";
+import "./leaderboard.css";
+
+export default function LeaderboardScreen() {
+  const { id, name } = useRiderSession();
+  const { t } = useI18n();
+  const { data, failed, retry, setCheer } = useDashboard(id);
+
+  if (!data) return <Screen title={t("dashboard.title")}>
+    {failed ? <div className="stack">
+      <StatusMessage tone="error">{t("app.error")}</StatusMessage>
+      <BigButton variant="secondary" onClick={retry}>{t("app.retry")}</BigButton>
+    </div> : <p role="status">{t("app.loading")}</p>}
+  </Screen>;
+
+  return <main className="dashboard-screen" id="main-content" tabIndex={-1}>
+    <div className="dashboard-content">
+      <DashboardTabs current="leaderboard" />
+      <RiderProfile name={name} streakDays={data.impact.streakDays} isSample={data.isSample} />
+      <div className="button-row">
+        <BigButton href={walletPath} variant="secondary" icon={<Wallet size={20} aria-hidden="true" />}>
+          {t("wallet.carbon")}
+        </BigButton>
+        <BigButton href="/dashboard/ride-connect" variant="secondary" icon={<CarFront size={20} aria-hidden="true" />}>
+          {t("rideConnect.title")}
+        </BigButton>
+      </div>
+      <ImpactOverview impact={data.impact} />
+      <div className="dashboard-community">
+        <FriendsLeaderboard members={data.members} riderName={name} setCheer={setCheer} />
+        <PlantingDrives drives={data.drives} />
+      </div>
+    </div>
+  </main>;
+}

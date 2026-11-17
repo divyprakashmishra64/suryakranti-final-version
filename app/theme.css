@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light;
+  font-size: 112.5%;
+
+  --bg: light-dark(#f9f8f6, #0f1412);
+  --surface: light-dark(#fff, #18221e);
+  --subtle: light-dark(#e8efe9, #263830);
+  --text: light-dark(#182821, #eef5ef);
+  --muted: light-dark(#46584f, #b9cbc0);
+  --line: light-dark(#d6dfd8, #3c5448);
+  --border-control: light-dark(#60786b, #819f8c);
+  --primary: light-dark(#0a3a2a, #124e3a);
+  --on-primary: #fff;
+  --on-primary-muted: #d9ebe0;
+  --primary-strong: light-dark(#0a3a2a, #a8dec2);
+  --primary-outline: light-dark(transparent, #729e89);
+  --accent: #d4af37;
+  --on-accent: #211b0b;
+  --focus: light-dark(#856719, #ebc857);
+  --success-bg: light-dark(#e4f4e9, #22452d);
+  --success-text: light-dark(#1c492d, #d2f4d6);
+  --info-bg: light-dark(#fbf1d6, #412f13);
+  --info-text: light-dark(#634509, #ffe6ae);
+  --error-bg: light-dark(#ffedeb, #4d2424);
+  --error-text: light-dark(#831e22, #ffddda);
+
+  --glass-surface: light-dark(#ffffffed, #18221eed);
+  --glass-line: light-dark(#b6cabe80, #91b7a14d);
+  --glass-blur: 14px;
+  --shadow: 0 8px 28px light-dark(#0a3a2a0d, #0005);
+  --shadow-nav: 0 -4px 24px light-dark(#0a3a2a14, #0005);
+
+  --font-body: "DM Sans", "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-heading: "Instrument Serif", Georgia, serif;
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --touch-target: 56px;
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; }
+}

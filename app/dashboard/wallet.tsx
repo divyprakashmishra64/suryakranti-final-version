@@ -1,0 +1,51 @@
+"use client";
+
+import Link from "next/link";
+import { Coins, QrCode, Zap } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useRiderSession } from "@/components/AppShell";
+import { BigButton } from "@/components/BigButton";
+import { StatusMessage } from "@/components/Screen";
+import { CarbonWallet } from "@/components/wallet/CarbonWallet";
+import { EvDiscovery } from "@/components/wallet/EvDiscovery";
+import { UpiCheckout } from "@/components/wallet/UpiCheckout";
+import { useWallet } from "@/components/wallet/use-wallet";
+import { useI18n } from "@/lib/i18n";
+import { walletPath, walletTabs, walletTotals } from "@/lib/services/wallet-upi-gateway";
+import "@/components/dashboard/dashboard-tabs.css";
+import "./wallet.css";
+
+const icons = { carbon: Coins, ev: Zap, upi: QrCode };
+
+export default function Wallet() {
+  const { t } = useI18n();
+  const { id } = useRiderSession();
+  const { wallet, setWallet, failed, retry } = useWallet(id);
+  const selected = useSearchParams().get("tab");
+  const tab = selected === "ev" || selected === "upi" ? selected : "carbon";
+  return <main id="main-content" tabIndex={-1} className="wallet-screen">
+    <div className="wallet-content">
+      <header className="wallet-hero"><h1>{t("wallet.title")}</h1><p>{t("wallet.intro")}</p></header>
+      <nav className="dashboard-tabs wallet-tabs" aria-label={t("wallet.tabs")}>
+        {walletTabs.map((view) => {
+          const Icon = icons[view];
+          const href = view === "carbon" ? walletPath : `${walletPath}?tab=${view}`;
+          return <Link href={href} prefetch={false} onNavigate={(event) => {
+            event.preventDefault();
+            if (view !== tab) window.history.pushState(null, "", href);
+          }}
+            key={view} aria-current={view === tab ? "page" : undefined}>
+            <Icon size={20} aria-hidden="true" /><span>{t(`wallet.${view}`)}</span>
+          </Link>;
+        })}
+      </nav>
+      {tab === "ev" ? <EvDiscovery /> : wallet ? (
+        tab === "upi" ? <UpiCheckout balance={walletTotals(wallet).balance} riderId={id} onUpdate={setWallet} /> :
+          <CarbonWallet wallet={wallet} riderId={id} onUpdate={setWallet} />
+      ) : failed ? <div className="wallet-stack">
+        <StatusMessage tone="error">{t("app.error")}</StatusMessage>
+        <BigButton variant="secondary" onClick={retry}>{t("app.retry")}</BigButton>
+      </div> : <p role="status">{t("app.loading")}</p>}
+    </div>
+  </main>;
+}

@@ -1,0 +1,35 @@
+import { notFound } from "next/navigation";
+import { RiderFrame } from "@/components/AppShell";
+import { AuthScreen } from "@/components/AuthScreen";
+import { HelpPage, NotificationsPage, RewardsPage, RiderHome, SettingsPage } from "@/components/rider/RiderPages";
+import { Consent, TripHistory } from "@/components/rider/TripFlow";
+
+export default async function RiderPage({ params, searchParams }: {
+  params: Promise<{ screen: string }>;
+  searchParams: Promise<{ expired?: string }>;
+}) {
+  const { screen } = await params;
+
+  switch (screen) {
+    case "notice":
+      return <Consent />;
+    case "sign-in":
+      return <AuthScreen expired={(await searchParams).expired === "1"} />;
+    case "session-expired":
+      return <AuthScreen expired />;
+    case "home":
+      return <RiderFrame><RiderHome /></RiderFrame>;
+    case "trips":
+      return <TripHistory />;
+    case "rewards":
+      return <RiderFrame><RewardsPage /></RiderFrame>;
+    case "help":
+      return <HelpPage />;
+    case "settings":
+      return <RiderFrame><SettingsPage /></RiderFrame>;
+    case "notifications":
+      return <RiderFrame><NotificationsPage /></RiderFrame>;
+    default:
+      notFound();
+  }
+}

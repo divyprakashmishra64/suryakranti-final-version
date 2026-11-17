@@ -1,0 +1,165 @@
+.ride-connect {
+  min-height: calc(100dvh - 74px);
+  padding: clamp(16px, 3vw, 40px) clamp(12px, 3vw, 32px) 38px;
+  background:
+    radial-gradient(ellipse at 7% 0%, light-dark(#0a3a2a22, #124e3a75), transparent 51%),
+    radial-gradient(ellipse at 96% 4%, light-dark(#d4af3730, #d4af3725), transparent 46%), var(--bg);
+}
+.ride-connect:focus { outline: none; }
+.ride-content { display: grid; gap: clamp(22px, 3vw, 34px); max-width: 1120px; margin-inline: auto; }
+.ride-connect .panel-glass {
+  border-color: light-dark(#a9bfb196, #88ae9558);
+  border-radius: 21px;
+  background-color: light-dark(#fffdf5e8, #182820ed);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 14px 31px light-dark(#0a3a2a1a, #0006), inset 0 1px light-dark(#fff, #ffffff1a);
+}
+.ride-connect h2 { line-height: 1.09; }
+.ride-connect section h2 { font-size: clamp(1.65rem, 1.4rem + .85vw, 2.3rem); }
+
+.ride-hero {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: clamp(18px, 3.4vw, 40px);
+  border: 1px solid #7b9784;
+  border-radius: 24px;
+  background: linear-gradient(90deg, #0a3a2a 18%, #0a3a2af0 44%, #071d155c 78%, #071d15a3),
+    linear-gradient(0deg, #071d15, transparent 90%), #0a3a2a url("/heritage/rumi-darwaza.webp") right 46% / cover;
+  color: #fff8e4;
+  box-shadow: var(--shadow);
+}
+.ride-hero a {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 44px;
+  color: #f3d88b;
+  font-size: .8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ride-hero a:focus-visible { outline-color: #f3d88b; }
+.ride-hero h1 { font-size: clamp(2.75rem, 2.15rem + 3.2vw, 4.45rem); line-height: .95; }
+.ride-hero p { color: #ece7d6; font-size: .9rem; }
+
+.ride-map-section, .ride-feed-section, .ride-options { display: grid; gap: 13px; }
+.ride-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 13px; }
+.ride-layer-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  background: var(--glass-surface);
+}
+.ride-layer-picker label { cursor: pointer; }
+.ride-layer-picker span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  height: 100%;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--primary-strong);
+  font-size: .8rem;
+  line-height: 1.25;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ride-layer-picker input:checked + span { background: var(--primary); color: var(--on-primary); border-color: var(--primary-outline); box-shadow: inset 0 -2px var(--accent); }
+.ride-layer-picker input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: -2px; }
+.ride-map-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ride-viewport-card.panel { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; padding: 8px; }
+.ride-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; padding: 4px 7px; color: var(--muted); font-size: .73rem; }
+.ride-map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ride-map-legend :is(.ride-map-rail-key, .ride-map-bus-key, .ride-map-walk-key)::before { content: ""; width: 17px; border-top: 3px solid light-dark(#a35b4c, #d48c72); }
+.ride-map-legend .ride-map-bus-key::before { border-color: light-dark(#136b54, #92ddbd); }
+.ride-map-legend .ride-map-walk-key::before { border-top-style: dashed; border-color: light-dark(#9a6b12, #f2c66d); }
+.ride-map-legend svg { color: var(--primary-strong); }
+.ride-proximity.panel { display: grid; gap: 0; align-content: start; padding: 0; overflow: hidden; }
+.ride-proximity-hero {
+  display: grid;
+  gap: 5px;
+  padding: clamp(16px, 2.4vw, 25px);
+  background: radial-gradient(ellipse at 100% 0%, #d4af3751, transparent 64%), linear-gradient(125deg, #194e3b, #0a3a2a);
+  color: #fff5d9;
+}
+.ride-proximity-hero p { font-size: .81rem; color: #f8db94; }
+.ride-proximity-hero .ride-distance { color: #f8f0da; }
+.ride-proximity-hero h3 { font-size: 1.67rem; line-height: 1.1; }
+html[lang="en"] .ride-proximity-hero h3 { font-family: var(--font-heading); font-weight: 400; font-size: 2.15rem; }
+.ride-gold-icon, .ride-icon { display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid var(--line); border-radius: 13px; background: var(--subtle); color: var(--primary-strong); flex: none; }
+.ride-gold-icon { margin-bottom: 4px; border-color: #d4af37af; background: #0a3a2a99; color: #f5d787; }
+.ride-proximity-content { display: grid; gap: 7px; padding: 14px clamp(14px, 2vw, 20px); }
+.ride-proximity-content p { color: var(--muted); font-size: .76rem; }
+.ride-location-button.button { justify-self: start; min-height: 44px; font-size: .8rem; }
+.ride-heritage-list { display: grid; margin-top: 5px; border-top: 1px solid var(--line); padding-top: 9px; }
+.ride-heritage-list h4 { font-size: .84rem; font-weight: 700; }
+.ride-heritage-list a { display: inline-flex; justify-self: start; align-items: center; gap: 6px; min-height: 44px; font-size: .82rem; }
+
+.ride-feed-source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: .77rem; }
+.ride-feed-source span { padding: 3px 8px; border-radius: 7px; background: var(--info-bg); color: var(--info-text); font-weight: 700; }
+.ride-feed-grid, .ride-partners, .ride-feeders { display: grid; gap: 12px; }
+.ride-feed-card.panel { display: grid; align-content: start; gap: 11px; padding: clamp(14px, 2vw, 21px); }
+.ride-feed-head, .ride-estimator-heading { display: flex; align-items: center; gap: 10px; }
+.ride-station-filter { margin-top: 4px; }
+.ride-station-filter label, .ride-estimator-controls label { font-size: .84rem; }
+.ride-connect .ride-station-filter select, .ride-connect .ride-estimator-controls select { min-height: 46px; font-size: max(16px, .84rem); }
+.ride-arrivals { display: grid; gap: 5px; }
+.ride-arrivals li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .85rem; }
+.ride-connect time { color: var(--primary-strong); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ride-arrivals time { padding: 4px 9px; border-radius: 8px; background: var(--subtle); font-size: .95rem; }
+.ride-bus-list { display: grid; gap: 7px; }
+.ride-bus-list li { padding: 9px 0 1px; border-top: 1px solid var(--line); }
+.ride-bus-title, .ride-bus-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
+.ride-bus-title h3 { font-size: .94rem; }
+.ride-bus-title > span { padding: 2px 6px; border-radius: 6px; background: var(--subtle); color: var(--primary-strong); font-size: .76rem; font-weight: 700; }
+.ride-bus-list p { margin: 4px 0 6px; color: var(--muted); font-size: .75rem; }
+.ride-crowd { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 7px; background: var(--success-bg); color: var(--success-text); font-size: .71rem; font-weight: 700; }
+.ride-crowd[data-crowd="moderate"] { background: var(--info-bg); color: var(--info-text); }
+.ride-crowd[data-crowd="high"] { background: var(--error-bg); color: var(--error-text); }
+.ride-bus-eta { color: var(--muted); font-size: .74rem; }
+.ride-bus-eta time { margin-inline-start: 3px; }
+.ride-text-button, .ride-external-link { display: inline-flex; justify-self: start; align-items: center; gap: 5px; min-height: 44px; color: var(--primary-strong); text-decoration: underline; text-underline-offset: 3px; font-size: .78rem; font-weight: 700; text-align: start; }
+
+.ride-options { gap: clamp(17px, 2.6vw, 27px); }
+.ride-option-heading { margin-bottom: 10px; }
+.ride-option-heading p, .ride-option-card p, .ride-estimator-heading p { color: var(--muted); font-size: .8rem; }
+.ride-option-card.panel { display: grid; align-content: start; gap: 4px; padding: clamp(13px, 2vw, 19px); }
+.ride-option-card h3 { font-size: .98rem; }
+.ride-option-card .ride-icon { margin-bottom: 4px; }
+.ride-option-card .ride-icon[data-provider="rapido"] { background: var(--info-bg); color: var(--info-text); }
+
+.ride-estimator.panel { display: grid; gap: 15px; padding: clamp(14px, 2.8vw, 28px); scroll-margin-top: 12px; }
+.ride-estimator-grid { display: grid; gap: 14px; }
+.ride-estimator-controls { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.ride-estimator-controls input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--primary-strong); }
+.ride-slider-head, .ride-slider-limits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.ride-slider-head output { color: var(--primary-strong); font-weight: 700; }
+.ride-slider-limits { margin-top: -8px; color: var(--muted); font-size: .75rem; }
+.ride-carbon-savings { display: flex; align-items: center; gap: 7px; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--subtle); color: var(--primary-strong); font-size: .89rem; font-weight: 700; }
+.ride-estimator-results table { width: 100%; table-layout: fixed; margin-top: 7px; border-collapse: collapse; font-size: .78rem; }
+.ride-estimator-results :is(td, th) { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: start; }
+.ride-estimator-results thead th { color: var(--primary-strong); }
+.ride-assumptions { border-top: 1px solid var(--line); color: var(--muted); font-size: .77rem; }
+.ride-assumptions p + p { margin-top: 6px; }
+
+@media (min-width: 610px) {
+  .ride-partners { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ride-feeders, .ride-feed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 845px) {
+  .ride-map-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .ride-estimator-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 22px; }
+}
+@media (max-width: 440px) {
+  .ride-layer-picker span { font-size: .72rem; padding-inline: 6px; }
+  .ride-layer-picker svg { width: 17px; }
+}
