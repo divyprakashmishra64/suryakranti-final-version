@@ -41,8 +41,8 @@ export function CarbonWallet({ wallet, riderId, onUpdate }: {
     finally { setBusy(false); }
   }
 
-  return <div className="wallet-stack">
-    <section className="wallet-balance" aria-labelledby="wallet-balance-heading">
+  return <div className="civic-bento wallet-bento">
+    <section className="wallet-balance civic-jali" aria-labelledby="wallet-balance-heading">
       <Coins size={27} aria-hidden="true" />
       <h2 id="wallet-balance-heading">{t("wallet.balance")}</h2>
       <p className="wallet-balance-value"><strong>{number.format(totals.balance)}</strong> SCC</p>
@@ -52,7 +52,7 @@ export function CarbonWallet({ wallet, riderId, onUpdate }: {
       </dl>
       <p>{t("wallet.demo")}</p>
     </section>
-    {failed && <StatusMessage tone="error">{t("app.error")}</StatusMessage>}
+    {failed && <div className="wallet-bento-status"><StatusMessage tone="error">{t("app.error")}</StatusMessage></div>}
     <Card as="section" variant="glass" className="wallet-ledger" aria-labelledby="wallet-ledger-heading">
       <header className="wallet-section-head">
         <div><h2 id="wallet-ledger-heading">{t("wallet.ledger")}</h2><p>{t("wallet.ledgerHint")}</p></div>
@@ -84,14 +84,15 @@ export function CarbonWallet({ wallet, riderId, onUpdate }: {
           const Icon = rewardIcons[id];
           const redeemed = wallet.redemptions[id];
           const label = t(`wallet.reward.${id}`);
+          const action = t(id === "metro" ? "wallet.applyMetro" : "wallet.apply");
           return <Card as="article" variant="glass" className="wallet-reward" key={id}>
             <span className="wallet-icon"><Icon size={22} aria-hidden="true" /></span>
             <h3>{label}</h3>
             <p>{number.format(credits)} SCC</p>
             {redeemed ? <p className="wallet-redemption">{t("wallet.redeemed")} · {redeemed}</p> :
-              <BigButton variant="secondary" aria-label={`${t("wallet.apply")} · ${label}`}
+              <BigButton variant="secondary" aria-label={id === "metro" ? undefined : `${action} · ${label}`}
                 disabled={busy || totals.balance < credits} onClick={() => write(() => walletUpiGateway.redeem(riderId, id))}>
-                {t("wallet.apply")}
+                {action}
               </BigButton>}
           </Card>;
         })}

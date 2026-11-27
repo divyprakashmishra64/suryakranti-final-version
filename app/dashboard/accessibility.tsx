@@ -12,16 +12,16 @@ import "./accessibility.css";
 
 const profileIcons = { mobility: Accessibility, vision: EyeOff, hearing: EarOff };
 
-export default function AccessibilityScreen() {
+export default function AccessibilityScreen({ charbaghWheelchair, initialStation }: { charbaghWheelchair: boolean; initialStation?: string }) {
   const { t, sahayataAccessible, setPreferences } = useI18n();
   const { id } = useRiderSession();
   const [profile, setProfile] = useState<TravelerProfile>("mobility");
-  const [stationId, setStation] = useState("hazratganj");
+  const [stationId, setStation] = useState(initialStation ?? "hazratganj");
   const station = sahayataStations.find((item) => item.id === stationId) ?? sahayataStations[0];
 
   return <main className="sahayata" id="main-content" tabIndex={-1} data-accessible={sahayataAccessible}>
     <div className="sahayata-content">
-      <header className="sahayata-hero">
+      <header className="sahayata-hero civic-jali">
         <div>
           <h1>{t("sahayata.name")}</h1>
           <p>{t("sahayata.intro")}</p>
@@ -45,8 +45,11 @@ export default function AccessibilityScreen() {
           })}
         </fieldset>
       </section>
-      <Booking riderId={id} profile={profile} setProfile={setProfile} stationId={station.id} setStation={setStation} />
-      <Guidance profile={profile} station={station} />
+      <div className="civic-bento sahayata-bento">
+        <Booking riderId={id} profile={profile} setProfile={setProfile} stationId={station.id} setStation={setStation}
+          wheelchairPreset={charbaghWheelchair} />
+        <Guidance profile={profile} station={station} />
+      </div>
     </div>
   </main>;
 }

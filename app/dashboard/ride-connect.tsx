@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { stationName } from "@/components/map-hub/map-copy";
-import { useMapLocation } from "@/components/map-hub/use-map-location";
+import { useMapLocation } from "@/components/map-hub/MapLocation";
 import { FareEstimator } from "@/components/ride-connect/FareEstimator";
 import { RideMap, type RideLayer } from "@/components/ride-connect/RideMap";
 import { RideOptions } from "@/components/ride-connect/RideOptions";
@@ -43,7 +43,7 @@ export default function RideConnect() {
 
   return <main className="ride-connect" id="main-content" tabIndex={-1}>
     <div className="ride-content">
-      <header className="ride-hero">
+      <header className="ride-hero civic-jali">
         <Link href="/dashboard/map-hub"><ChevronLeft size={19} aria-hidden="true" />{t("rideConnect.back")}</Link>
         <h1>{t("rideConnect.title")}</h1>
         <p>{t("rideConnect.intro")}</p>

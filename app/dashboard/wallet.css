@@ -1,18 +1,15 @@
 .wallet-screen {
   min-height: calc(100dvh - 74px);
   padding: clamp(16px, 3vw, 38px) clamp(12px, 3vw, 31px) 32px;
-  background:
-    radial-gradient(ellipse at 7% 0%, light-dark(#0a3a2a24, #124e3a80), transparent 57%),
-    radial-gradient(ellipse at 94% 5%, light-dark(#d4af3730, #d4af3725), transparent 49%), var(--bg);
+  background: var(--bg);
 }
 .wallet-screen:focus { outline: none; }
-.wallet-content { display: grid; gap: clamp(16px, 2.5vw, 27px); max-width: 1060px; margin-inline: auto; }
+.wallet-content { display: grid; gap: clamp(16px, 2.5vw, 27px); max-width: var(--civic-width); margin-inline: auto; }
 .wallet-hero {
   padding: clamp(20px, 4vw, 38px);
   border: 1px solid #668c79;
   border-radius: 23px;
-  background: linear-gradient(90deg, #0a3a2a 19%, #0a3a2af5 48%, #0a3a2a95),
-    #0a3a2a url("/heritage/rumi-darwaza.webp") right 44% / cover;
+  background: var(--surface);
   color: #fff7e5;
   box-shadow: var(--shadow);
 }
@@ -20,11 +17,11 @@
 .wallet-hero p { max-width: 60ch; margin-top: 8px; color: #f5e8ce; font-size: .88rem; }
 .wallet-screen .wallet-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .wallet-screen .panel-glass {
-  border-color: light-dark(#a9bfb18c, #88ae9558);
+  border-color: var(--line);
   border-radius: 20px;
-  background: light-dark(#fffdf4ed, #192820ec);
+  background: var(--surface);
   backdrop-filter: blur(20px);
-  box-shadow: 0 12px 28px light-dark(#0a3a2a18, #0006);
+  box-shadow: var(--shadow);
 }
 .wallet-screen .wallet-content h2 { font-size: clamp(1.55rem, 1.4rem + .8vw, 2.15rem); line-height: 1.09; }
 .wallet-stack { display: grid; gap: clamp(16px, 2.5vw, 25px); }
@@ -34,7 +31,7 @@
   padding: clamp(17px, 3vw, 30px);
   border: 1px solid var(--accent);
   border-radius: 19px;
-  background: radial-gradient(ellipse at 100% 0%, #d4af3754, transparent 58%), linear-gradient(124deg, #1b513e, #0a3a2a 66%);
+  background: var(--surface);
   color: #fff7e4;
   box-shadow: var(--shadow);
 }
@@ -42,7 +39,7 @@
 .wallet-balance-value { font-size: .95rem; color: #f6dc97; font-weight: 700; }
 .wallet-balance-value strong { font-size: clamp(2.5rem, 1.9rem + 3vw, 3.55rem); line-height: 1; }
 .wallet-balance dl, .wallet-model-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.wallet-balance dl > div { padding: 9px; border: 1px solid #ead08c85; border-radius: 10px; background: #0a3a2a80; }
+.wallet-balance dl > div { padding: 9px; border: 1px solid #ead08c85; border-radius: 10px; background: var(--earned-bg); }
 .wallet-balance dt, .wallet-balance > p:last-child { color: #faeabe; font-size: .74rem; }
 .wallet-balance dd { font-weight: 700; }
 .wallet-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 7px 14px; }
@@ -95,14 +92,15 @@
 .wallet-checkout-grid, .wallet-checkout-form { display: grid; gap: 11px; min-width: 0; }
 .wallet-checkout-form label { font-size: .9rem; }
 .wallet-upi-total { display: flex; justify-content: space-between; gap: 6px; padding: 9px; border-radius: 9px; background: var(--subtle); font-size: .9rem; }
-.wallet-qr { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 10px; text-align: center; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
-.wallet-qr img { width: min(256px, 100%); height: auto; border-radius: 6px; }
-.wallet-qr p { color: var(--muted); font-size: .76rem; }
+.wallet-qr, .wallet-qr-idle { display: grid; justify-items: center; align-content: center; gap: 8px; padding: 15px; text-align: center; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.wallet-qr-idle { border-style: dashed; }
+.wallet-qr-code { width: min(256px, 100%); height: auto; }
+.wallet-qr p, .wallet-qr-idle p { color: var(--muted); font-size: .8rem; }
 
 @media (min-width: 590px) {
   .wallet-triple, .wallet-model-values { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wallet-vehicle-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .wallet-checkout-grid:has(.wallet-qr) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .wallet-checkout-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--civic-gap); }
 }
 @media (max-width: 345px) {
   .wallet-ledger-rows li { grid-template-columns: minmax(0, 1fr) auto; }

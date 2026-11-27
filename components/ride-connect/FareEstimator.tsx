@@ -3,6 +3,7 @@
 import { Leaf, SlidersHorizontal } from "lucide-react";
 import { useId, useState } from "react";
 import { Card } from "@/components/Card";
+import { CarbonMethodology } from "@/components/wallet/CarbonMethodology";
 import { localeFor, useI18n } from "@/lib/i18n";
 import { assumptions, estimateRide, greenModes, type GreenMode } from "@/lib/services/ride-estimator";
 
@@ -24,7 +25,7 @@ export function FareEstimator({ mode, setMode }: { mode: GreenMode; setMode: (mo
     { id: "carbon", green: `${number.format(green.carbon)} ${t("dashboard.kg")}`, car: `${number.format(car.carbon)} ${t("dashboard.kg")}` },
   ];
 
-  return <Card as="section" id="ride-estimator" tabIndex={-1} variant="glass" className="ride-estimator" aria-labelledby="ride-estimator-heading">
+  return <div className="stack"><Card as="section" id="ride-estimator" tabIndex={-1} variant="glass" className="ride-estimator" aria-labelledby="ride-estimator-heading">
     <div className="ride-estimator-heading">
       <span className="ride-icon"><SlidersHorizontal size={22} aria-hidden="true" /></span>
       <div>
@@ -72,5 +73,5 @@ export function FareEstimator({ mode, setMode }: { mode: GreenMode; setMode: (mo
         })}</p>;
       })}
     </details>
-  </Card>;
+  </Card><CarbonMethodology km={distance} mode={mode} /></div>;
 }

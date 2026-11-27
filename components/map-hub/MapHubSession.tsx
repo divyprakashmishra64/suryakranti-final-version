@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { DiscoveryFilter } from "./LocalDiscovery";
-import { useMapLocation } from "./use-map-location";
+import { useMapLocation } from "./MapLocation";
 
 type MapHubState = {
   location: ReturnType<typeof useMapLocation>;

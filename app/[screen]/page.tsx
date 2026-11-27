@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { RiderFrame } from "@/components/AppShell";
 import { AuthScreen } from "@/components/AuthScreen";
-import { HelpPage, NotificationsPage, RewardsPage, RiderHome, SettingsPage } from "@/components/rider/RiderPages";
-import { Consent, TripHistory } from "@/components/rider/TripFlow";
+import { Ending, HelpPage, NotificationsPage, RedeemResult, RewardsPage, SettingsPage, StationMap } from "@/components/rider/RiderPages";
+import { Consent, EntryRecorded, ExitTicket, ManualTrip, TripHistory } from "@/components/rider/TripFlow";
 
 export default async function RiderPage({ params, searchParams }: {
   params: Promise<{ screen: string }>;
-  searchParams: Promise<{ expired?: string }>;
+  searchParams: Promise<{ expired?: string; ref?: string; insufficient?: string }>;
 }) {
   const { screen } = await params;
 
@@ -14,11 +14,15 @@ export default async function RiderPage({ params, searchParams }: {
     case "notice":
       return <Consent />;
     case "sign-in":
-      return <AuthScreen expired={(await searchParams).expired === "1"} />;
+      return <AuthScreen legacy expired={(await searchParams).expired === "1"} />;
     case "session-expired":
       return <AuthScreen expired />;
-    case "home":
-      return <RiderFrame><RiderHome /></RiderFrame>;
+    case "entry-recorded":
+      return <EntryRecorded />;
+    case "exit":
+      return <ExitTicket />;
+    case "manual":
+      return <ManualTrip />;
     case "trips":
       return <TripHistory />;
     case "rewards":
@@ -29,6 +33,14 @@ export default async function RiderPage({ params, searchParams }: {
       return <RiderFrame><SettingsPage /></RiderFrame>;
     case "notifications":
       return <RiderFrame><NotificationsPage /></RiderFrame>;
+    case "station-map":
+      return <RiderFrame><StationMap /></RiderFrame>;
+    case "ending":
+      return <RiderFrame><Ending /></RiderFrame>;
+    case "redeem-result": {
+      const { ref, insufficient } = await searchParams;
+      return <RiderFrame><RedeemResult reference={ref} insufficient={insufficient === "1"} /></RiderFrame>;
+    }
     default:
       notFound();
   }

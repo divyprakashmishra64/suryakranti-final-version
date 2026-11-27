@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { AssistantLanguage } from "@/lib/services/surya-intents";
+import { assistantLanguages, type AssistantLanguage } from "@/lib/services/surya-intents";
 
 type Recognition = {
   lang: string;
@@ -28,7 +28,7 @@ export function useSuryaVoice({ language, cloud, onTranscript, onCloudFailure }:
     if (!Constructor) { setStatus("unavailable"); return; }
     try {
       const recognition = new Constructor();
-      recognition.lang = language === "hi" ? "hi-IN" : "en-IN";
+      recognition.lang = assistantLanguages[language].locale;
       recognition.onresult = ({ results }) => {
         const text = results[0]?.[0]?.transcript?.trim();
         if (text) onTranscript(text);
@@ -81,7 +81,7 @@ export function useSuryaVoice({ language, cloud, onTranscript, onCloudFailure }:
         try {
           const audio = new Blob(chunks, { type: capture.mimeType.split(";")[0] });
           const response = await fetch(`/api/surya?action=stt&lang=${language}`, {
-            method: "POST", body: audio, signal: controller.signal,
+            method: "POST", body: audio, signal: controller.signal, headers: { "Content-Type": audio.type },
           });
           if (!response.ok) throw new Error("Transcription unavailable");
           const { text } = await response.json();

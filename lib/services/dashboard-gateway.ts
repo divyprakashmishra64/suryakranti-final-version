@@ -2,6 +2,9 @@ import type { Language } from "../i18n";
 import { trips } from "./index";
 import { editSample, readSample } from "./store";
 
+export const sampleWeeklySavings = [1.6, 2.1, 1.7, 2.8, 2.3, 2.5, 1.2] as const;
+export const weeklySavingsTotal = Math.round(sampleWeeklySavings.reduce((sum, value) => sum + value, 0) * 10) / 10;
+
 type Peer = { id: string; name: string; relationship: "friend" | "community"; credits: number };
 
 export type LeaderboardMember = Peer & { cheered: boolean } | {
@@ -67,7 +70,7 @@ export const dashboardGateway: DashboardGateway = {
     ]);
     return {
       isSample: true,
-      impact: { streakDays: 7, savedKg: 14.2, activeTrips: openTrip ? 1 : 0, treeEquivalent: 0.7 },
+      impact: { streakDays: 7, savedKg: weeklySavingsTotal, activeTrips: openTrip ? 1 : 0, treeEquivalent: 0.7 },
       members: [
         ...peers.map((peer) => ({ ...peer, cheered: cheers.has(peer.id) })),
         { id: riderId, relationship: "self", credits: 310 },

@@ -19,6 +19,9 @@ export function assertSampleReference(reference: string): string {
 export function verifyTicket(state: SampleState, now: number, input: VerifyTicket): Ticket {
   const { riderId, originId, destinationId } = input;
   const reference = assertSampleReference(input.reference);
+  if (state.dmrvRides?.some((ride) => ride.riderId === riderId && ride.input.ticketCode === reference)) {
+    throw new ServiceError("ticket_reference_used");
+  }
   if (originId) assertStation(originId);
   if (destinationId) assertStation(destinationId);
   if (originId && destinationId) enforceRule(checkStations(originId, destinationId));

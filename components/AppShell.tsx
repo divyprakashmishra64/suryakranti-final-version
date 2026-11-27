@@ -1,10 +1,9 @@
 "use client";
 
-import { Accessibility, CircleHelp, Gift, House, Settings, TrainFront } from "lucide-react";
+import { Accessibility, House, Landmark, MapPinned, Wallet } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { I18nProvider, useI18n } from "@/lib/i18n";
-import { ThemeProvider } from "@/lib/theme";
 import { auth, trips, type Session } from "@/lib/services";
 import { sahayataPath } from "@/lib/services/sahayata-gateway";
 import { walletPath } from "@/lib/services/wallet-upi-gateway";
@@ -14,6 +13,8 @@ import { TopBar } from "./TopBar";
 import { SahayataHelpBar } from "./sahayata/SahayataHelpBar";
 import { SuryaAssistant } from "./assistant/SuryaAssistant";
 import { UpdateToast } from "./pwa/UpdateToast";
+import { MapLocationProvider } from "./map-hub/MapLocation";
+import { dmrvService } from "@/lib/services/dmrvService";
 
 type InstallPrompt = Event & {
   prompt(): Promise<void>;
@@ -22,14 +23,13 @@ type InstallPrompt = Event & {
 
 const InstallContext = createContext<{ prompt: InstallPrompt | null; installed: boolean }>({ prompt: null, installed: false });
 const RiderSession = createContext<Session | null>(null);
-const riderRoutes = ["/home", "/dashboard/leaderboard", "/dashboard/map-hub", "/dashboard/ride-connect", sahayataPath, walletPath, "/scan", "/entry-recorded", "/exit", "/manual", "/trip-result", "/trips", "/rewards", "/redeem-result", "/notifications", "/settings", "/station-map", "/ending"];
+const riderRoutes = ["/home", "/map", "/dashboard/leaderboard", "/dashboard/map-hub", "/dashboard/ride-connect", sahayataPath, walletPath, "/scan", "/entry-recorded", "/exit", "/manual", "/trip-result", "/trips", "/rewards", "/redeem-result", "/notifications", "/settings", "/station-map", "/ending"];
 const bottomLinks = [
   ["/home", "nav.home", House],
-  ["/trips", "nav.trips", TrainFront],
-  ["/rewards", "nav.rewards", Gift],
+  ["/map", "nav.map", MapPinned],
+  ["/dashboard/discover", "nav.discover", Landmark],
   [sahayataPath, "sahayata.name", Accessibility],
-  ["/help", "nav.help", CircleHelp],
-  ["/settings", "nav.settings", Settings],
+  [walletPath, "nav.wallet", Wallet],
 ] as const;
 
 export function useInstallPrompt() {
@@ -55,7 +55,7 @@ export function RiderFrame({ children }: { children: ReactNode }) {
       if (!active) return;
       if (!current) {
         const status = await auth.getSessionStatus("rider");
-        if (active) router.replace(status === "expired" ? "/session-expired" : "/sign-in");
+        if (active) router.replace(status === "expired" ? "/session-expired" : "/auth");
         return;
       }
       setSession(current);
@@ -77,11 +77,12 @@ function Shell({ children }: { children: ReactNode }) {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [installed, setInstalled] = useState(false);
   const [hasRider, setHasRider] = useState(false);
-  const staff = pathname === "/admin" || pathname.startsWith("/admin/");
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const openAssistant = () => setAssistantOpen(true);
+  const staff = pathname === "/home/executor" || pathname === "/admin" || pathname.startsWith("/admin/");
   const dashboard = pathname.startsWith("/dashboard/");
-  const authentication = pathname === "/sign-in" || pathname === "/session-expired";
-  const rider = riderRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`))
-    || (hasRider && pathname === "/help");
+  const rider = !staff && (pathname === "/dashboard/discover" || riderRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`))
+    || (hasRider && pathname === "/help"));
 
   useEffect(() => {
     const capture = (event: Event) => {
@@ -102,6 +103,8 @@ function Shell({ children }: { children: ReactNode }) {
       if (rider && navigator.onLine) {
         const result = await trips.syncQueue(rider.id);
         window.dispatchEvent(new CustomEvent("suryakanti:queue-sync", { detail: result }));
+        await dmrvService.sync(rider.id);
+        window.dispatchEvent(new Event("suryakranti:dmrv-sync"));
       }
     }
     window.addEventListener("online", sync);
@@ -119,21 +122,22 @@ function Shell({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, [pathname]);
 
-  return <InstallContext.Provider value={{ prompt, installed }}>
+  return <InstallContext.Provider value={{ prompt, installed }}><MapLocationProvider key={rider ? "rider" : "public"} active={rider}>
     <div className={`app-shell ${rider ? "with-nav" : ""} ${dashboard ? "dashboard-shell" : ""}`}>
       <a href="#main-content" className="button skip-link">{t("app.skip")}</a>
-      <TopBar rider={rider} staff={staff} authentication={authentication} />
+      <TopBar rider={rider} staff={staff} splash={pathname === "/"} onAssistant={openAssistant} />
       {children}
       {rider && <BottomNav label={t("nav.label")} aboveNav={pathname === sahayataPath ? <SahayataHelpBar /> : undefined}
         items={bottomLinks.map(([href, key, Icon]) => ({
         href, label: t(key), icon: <Icon size={20} />, highlight: href === sahayataPath,
+        match: href === "/map" ? "/dashboard/map-hub" : undefined,
       }))} />}
-      {rider && <SuryaAssistant pathname={pathname} />}
+      {pathname !== "/" && <SuryaAssistant pathname={pathname} floating={rider} open={assistantOpen} setOpen={setAssistantOpen} />}
       <UpdateToast />
     </div>
-  </InstallContext.Provider>;
+  </MapLocationProvider></InstallContext.Provider>;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  return <I18nProvider><ThemeProvider><Shell>{children}</Shell></ThemeProvider></I18nProvider>;
+  return <I18nProvider><Shell>{children}</Shell></I18nProvider>;
 }

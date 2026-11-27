@@ -1,6 +1,7 @@
 import { metroRules } from "../rules";
 import type { SahayataPreset } from "./sahayata-gateway";
 import type { WalletState } from "./wallet-upi-gateway";
+import type { DmrvRecord } from "./dmrv-contract";
 import type {
   AuditEntry, Flag, Notification, OtpChallenge, QueuedTripAction, Redemption, Reward,
   Session, SessionScope, Station, Ticket, Trip,
@@ -70,6 +71,9 @@ export type SampleState = {
   dashboardCheers?: Record<string, string[]>;
   sahayataPresets?: Record<string, SahayataPreset>;
   carbonWallets?: Record<string, WalletState>;
+  commuterProfiles?: Record<string, { cardLastFour: string; home: string; work: string }>;
+  dmrvRides?: DmrvRecord[];
+  sahayataDispatches?: { id: string; stationId: string; arrival: string; riderId: string }[];
 };
 
 const minute = 60_000;

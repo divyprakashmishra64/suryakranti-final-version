@@ -2,32 +2,30 @@
   --saha-scale: 1;
   --saha-touch: 51px;
   --saha-border: var(--glass-line);
-  --saha-glass: light-dark(#fffdf4eb, #192820eb);
+  --saha-glass: var(--surface);
   min-height: calc(100dvh - 74px);
   padding: clamp(16px, 3vw, 38px) clamp(12px, 3.5vw, 35px) 126px;
-  background:
-    radial-gradient(ellipse at 4% 0%, light-dark(#0a3a2a1b, #124e3a78), transparent 54%),
-    radial-gradient(ellipse at 96% 6%, light-dark(#d4af3726, #d4af3720), transparent 46%), var(--bg);
+  background: var(--bg);
   font-size: calc(1rem * var(--saha-scale));
 }
 .sahayata[data-accessible="true"] {
   --saha-scale: 1.2;
   --saha-touch: 64px;
-  --saha-border: light-dark(#3d6654, #c7e5d3);
+  --saha-border: #695d50;
   --saha-glass: var(--surface);
-  --muted: light-dark(#263f33, #e2f4e8);
+  --muted: #332d26;
   --border-control: var(--saha-border);
 }
 .sahayata:focus, .sahayata [tabindex="-1"]:focus { outline: none; }
 html:has(.sahayata) { scroll-padding-bottom: 185px; }
-.sahayata-content { display: grid; gap: clamp(20px, 3vw, 32px); max-width: 1060px; margin-inline: auto; }
+.sahayata-content { display: grid; gap: clamp(20px, 3vw, 32px); max-width: var(--civic-width); margin-inline: auto; }
 .sahayata .panel-glass {
   padding: clamp(15px, 3vw, 26px);
   border-color: var(--saha-border);
   border-radius: 21px;
   background: var(--saha-glass);
   backdrop-filter: blur(20px);
-  box-shadow: 0 12px 30px light-dark(#0a3a2a1a, #0005), inset 0 1px light-dark(#fff, #ffffff14);
+  box-shadow: var(--shadow);
 }
 .sahayata :is(.button, .field select, .field input, .field textarea) { min-height: var(--saha-touch); }
 .sahayata-content section { scroll-margin-top: 10px; }
@@ -41,8 +39,7 @@ html:has(.sahayata) { scroll-padding-bottom: 185px; }
   padding: clamp(20px, 4vw, 39px);
   border: 1px solid #83a496;
   border-radius: 23px;
-  background: linear-gradient(90deg, #0a3a2a 19%, #0a3a2afa 51%, #0a3a2a9d),
-    #0a3a2a url("/heritage/rumi-darwaza.webp") right 43% / cover;
+  background: var(--surface);
   color: #fff7e7;
   box-shadow: var(--shadow);
 }
@@ -65,7 +62,7 @@ html:has(.sahayata) { scroll-padding-bottom: 185px; }
   cursor: pointer;
 }
 .sahayata-toggle small { display: block; margin-top: 2px; font-weight: 500; font-size: .86em; }
-.sahayata-view { background: #173f30; border-color: #d4af37; color: #fff2cd; }
+.sahayata-view { background: var(--earned-bg); border-color: #d4af37; color: #fff2cd; }
 .sahayata-toggle input[role="switch"] {
   position: relative;
   appearance: none;
@@ -88,7 +85,7 @@ html:has(.sahayata) { scroll-padding-bottom: 185px; }
   transition: transform 160ms ease;
 }
 .sahayata-toggle input[role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
-.sahayata-toggle input[role="switch"]:checked::before { transform: translateX(16px); background: #0a3a2a; }
+.sahayata-toggle input[role="switch"]:checked::before { transform: translateX(16px); background: var(--primary); }
 
 .sahayata-profiles, .sahayata-booking, .sahayata-form, .sahayata-pass, .sahayata-guidance { display: grid; gap: 14px; }
 .sahayata .sahayata-content h2 { font-size: calc(clamp(1.65rem, 1.42rem + .9vw, 2.25rem) * var(--saha-scale)); line-height: 1.08; }

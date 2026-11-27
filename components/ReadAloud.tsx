@@ -23,7 +23,7 @@ function stop() {
   window.speechSynthesis?.cancel();
 }
 
-function speak(text: string, language: ReturnType<typeof localeFor>, callbacks?: {
+function speak(text: string, language: ReturnType<typeof localeFor>, rate: number, callbacks?: {
   onStart: (utterance: SpeechSynthesisUtterance) => void;
   onError: () => void;
 }) {
@@ -31,6 +31,7 @@ function speak(text: string, language: ReturnType<typeof localeFor>, callbacks?:
   stop();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = language;
+  utterance.rate = rate;
   const voices = window.speechSynthesis.getVoices();
   utterance.voice = voices.find((voice) => voice.lang === language)
     ?? voices.find((voice) => voice.lang.startsWith(language.slice(0, 2))) ?? null;
@@ -49,7 +50,7 @@ function speak(text: string, language: ReturnType<typeof localeFor>, callbacks?:
 }
 
 export function useSpokenText(text: string) {
-  const { language } = useI18n();
+  const { language, voiceSpeed } = useI18n();
   const owned = useRef<SpeechSynthesisUtterance | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const speaking = useSyncExternalStore(subscribe, () => active !== null && active === owned.current, () => false);
@@ -65,7 +66,7 @@ export function useSpokenText(text: string) {
     }
     try {
       setUnavailable(false);
-      if (!speak(text, localeFor(language), {
+      if (!speak(text, localeFor(language), voiceSpeed, {
         onStart: (utterance) => { owned.current = utterance; },
         onError: () => setUnavailable(true),
       })) setUnavailable(true);
@@ -79,7 +80,7 @@ export function useSpokenText(text: string) {
 }
 
 export function ReadAloud() {
-  const { t, language } = useI18n();
+  const { t, language, voiceSpeed } = useI18n();
   const speaking = useSyncExternalStore(subscribe, () => !!active, () => false);
   const [unavailable, setUnavailable] = useState(false);
   const pathname = usePathname();
@@ -90,7 +91,7 @@ export function ReadAloud() {
     const main = document.getElementById("main-content");
     const lines = main?.innerText.split("\n").map((line) => line.trim())
       .filter((line) => line && line !== t("voice.read") && line !== t("voice.stop")) ?? [];
-    setUnavailable(!speak(lines.join(". "), localeFor(language)));
+    setUnavailable(!speak(lines.join(". "), localeFor(language), voiceSpeed));
   }
 
   return <div className="read-aloud" data-no-read>
@@ -103,11 +104,11 @@ export function ReadAloud() {
 }
 
 export function useReadAloud() {
-  const { language, voice } = useI18n();
+  const { language, voice, voiceSpeed } = useI18n();
   return {
     announce(text: string) {
       if (!voice) return;
-      speak(text, localeFor(language));
+      speak(text, localeFor(language), voiceSpeed);
     },
   };
 }

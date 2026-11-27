@@ -58,7 +58,11 @@ export const sahayataGateway = {
       }
       const { gate, lift } = stationPreview(preset.stationId);
       (state.sahayataPresets ??= {})[riderId] = { ...preset, aids: [...preset.aids] };
-      return { ...preset, id: recordId("SAH"), arrival, attendant: "Aarav Srivastava", gate, lift };
+      const id = recordId("SAH");
+      if (!session.source && (preset.aids.includes("wheelchair") || preset.aids.includes("escort"))) {
+        (state.sahayataDispatches ??= []).push({ id, riderId, stationId: preset.stationId, arrival });
+      }
+      return { ...preset, id, arrival, attendant: "Aarav Srivastava", gate, lift };
     });
   },
   async previewStaffMessage(): Promise<void> {

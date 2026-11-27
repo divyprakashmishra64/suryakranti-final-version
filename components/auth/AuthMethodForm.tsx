@@ -6,7 +6,7 @@ import { useId, useRef, useState, useSyncExternalStore, type ComponentProps, typ
 import { BigButton } from "@/components/BigButton";
 import { StatusMessage } from "@/components/Screen";
 import { useI18n } from "@/lib/i18n";
-import { authGateway, type AuthIdentifier } from "@/lib/services/auth-gateway";
+import { authGateway, type AuthIdentifier, type AuthRole } from "@/lib/services/auth-gateway";
 
 export type AuthMethod = AuthIdentifier["method"] | "apple";
 
@@ -35,7 +35,7 @@ function indianPhone(value: string) {
 type Feedback = { key: string; tone: "info" | "success" | "error" };
 const subscribeToHydration = () => () => {};
 
-export function AuthMethodForm({ method }: { method: AuthMethod }) {
+export function AuthMethodForm({ method, role = "rider" }: { method: AuthMethod; role?: AuthRole }) {
   const { t } = useI18n();
   const router = useRouter();
   const [recovery, setRecovery] = useState(false);
@@ -90,9 +90,10 @@ export function AuthMethodForm({ method }: { method: AuthMethod }) {
         return;
       }
 
-      const result = await authGateway.signIn(identifier, String(data.get("password") ?? ""));
-      if (result === "signed-in") router.replace("/home");
-      else setFeedback({ key: "auth.unavailable", tone: "info" });
+      const result = await authGateway.signIn(identifier, String(data.get("password") ?? ""), role);
+      if (result === "signed-in") router.replace(role === "reviewer" ? "/home/executor" : "/home");
+      else setFeedback({ key: { invalid: "auth.invalidAccount", "wrong-role": "auth.wrongRole", unavailable: "auth.unavailable" }[result],
+        tone: result === "unavailable" ? "info" : "error" });
     } catch {
       setFeedback({ key: "auth.error", tone: "error" });
     } finally {

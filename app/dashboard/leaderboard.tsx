@@ -7,6 +7,7 @@ import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { FriendsLeaderboard } from "@/components/dashboard/FriendsLeaderboard";
 import { ImpactOverview, RiderProfile } from "@/components/dashboard/ImpactOverview";
 import { PlantingDrives } from "@/components/dashboard/PlantingDrives";
+import { WeeklySavings } from "@/components/dashboard/WeeklySavings";
 import { useDashboard } from "@/components/dashboard/use-dashboard";
 import { Screen, StatusMessage } from "@/components/Screen";
 import { useI18n } from "@/lib/i18n";
@@ -37,7 +38,10 @@ export default function LeaderboardScreen() {
           {t("rideConnect.title")}
         </BigButton>
       </div>
-      <ImpactOverview impact={data.impact} />
+      <div className="civic-bento leaderboard-impact">
+        <ImpactOverview impact={data.impact} />
+        <WeeklySavings />
+      </div>
       <div className="dashboard-community">
         <FriendsLeaderboard members={data.members} riderName={name} setCheer={setCheer} />
         <PlantingDrives drives={data.drives} />

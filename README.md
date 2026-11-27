@@ -1,6 +1,6 @@
 # Suryakranti
 
-Suryakranti is a mobile-first Next.js PWA prototype for lower-carbon travel and station assistance in Lucknow. Its design pairs deep emerald and solar gold with Rumi Darwaza imagery, frosted surfaces, and Light, Dark, and device theme settings.
+Suryakranti is a mobile-first Next.js PWA for lower-carbon travel and station assistance in Lucknow. The keyless showcase uses ivory and white surfaces throughout. Higher contrast and larger text are available in Settings and Sahayata.
 
 ## Run the demo
 
@@ -11,29 +11,61 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Start at the welcome screen, accept the demo notice, and expand **Try demo sign-in**. Use sample phone number `0000000000` and code `123456`. Rider Home links to the dashboard features below.
+Open [http://localhost:3000](http://localhost:3000). Select a language and continue to sign in. Choose **Public Commuter** or **Station / ESG Executor**, then **One-Click Demo**. The older `/sign-in` route still supports the sample phone flow with `0000000000` and code `123456`.
 
 | Screen | Route | What to try |
 | --- | --- | --- |
+| Sign-in and network preview | `/auth` | Preview station readiness, model a Metro + feeder trip, or inspect Sahayata before signing in. |
+| Commuter Home | `/home` | See a seven-day savings chart, Green Points and your latest trip receipts. |
+| Journey planner | `/map` | Choose boarding and exit stations, add an EV feeder, and preview the fare in BHIM UPI. |
+| Trip logger | `/scan` | Fill a showcase trip, submit it, and see the MRV reference. Use `SK-REVIEW-001` to see a held receipt. |
+| Executor workspace | `/home/executor` | Open Governance & ACVA Audit to see batch progress, held trips and local wheelchair or escort requests. |
 | Dashboard & Leaderboard | `/dashboard/leaderboard` | Expand the Green Streak, cheer a rider, and browse sample planting drives. |
-| Map & Discovery | `/dashboard/map-hub` | Explore the schematic metro map and filter Lucknow landmarks. Device location is optional. |
+| Map & Discovery | `/dashboard/map-hub` | Explore the Red Line on a street map, find the nearest station by GPS, and compare distances to landmarks, shops and chargers. |
+| Discover | `/dashboard/discover` | Browse curated places, nearest Metro stations, and approximate walking or feeder connections. |
+| Settings | `/settings` | Save commuter defaults, adjust accessibility, sync local queues, check for app updates, and export the local trip ledger. |
 | Ride Connect | `/dashboard/ride-connect` | Switch metro and road layers, track a simulated bus, and compare trip costs and emissions. |
 | Sahayata | `/dashboard/accessibility` | Switch traveler profiles, enlarge controls, and generate a demo station-assistance pass. |
 | Wallet & EV Hub | `/dashboard/wallet` | Sync sample credits, redeem a demo reward, compare EVs, or preview BHIM UPI with `rider@upi`. |
 
-The Wallet QR encodes sandbox text for scanning. Credit redemptions and payment confirmation use the local demo store. EV range figures link to manufacturer specifications, while cost, emissions, charger availability, and transit feeds are illustrative.
+The Wallet QR encodes sandbox text for scanning. Credit redemptions and payment confirmation use the local demo store. EV range figures link to manufacturer specifications. Cost, emissions, and transit arrivals are illustrative. Charger cards link to their provider for current availability.
+
+## Optional hosted integrations
+
+Copy [`.env.example`](.env.example) to `.env.local` and set the authorized service values for your deployment. The demo runs locally without them.
+
+- **Supabase Auth:** Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Provision phone or email/password accounts in your project. Set trusted `app_metadata.suryakranti_role` to `executor` for approved station/ESG staff. Other accounts use the commuter workspace. The app keeps the access token in an HTTP-only cookie until it expires, then asks the rider to sign in again.
+- **Station readiness:** Expose `suryakranti_station_readiness` through the Supabase Data API with read grants and RLS that permit only published station data. The adapter reads `station_id`, `feeder_count`, `swap_bays`, `lift_status` (`ready`, `limited`, `unavailable`, or `unknown`) and `observed_at`. It falls back to labeled showcase data when the feed is unavailable.
+- **n8n trip verification:** Set `N8N_DMRV_WEBHOOK` and `DMRV_WEBHOOK_KEY` on the server. Existing deployments may supply `NEXT_PUBLIC_N8N_DMRV_WEBHOOK` as the URL. The server POSTs `{ distanceKm, durationMin, mode, ticketCode }` after checking the commuter session. Configure header authentication on `X-DMRV-Key`, deduplicate using `Idempotency-Key`, and verify the ticket for the account in `X-Verified-Rider`. Return `{ auditId, status, netKg, greenPoints }` with an `MRV-…` reference and status `verified` or `held`. Held receipts carry zero points and savings. Return HTTP 422 for a ticket that must be corrected. Live verifier receipts and pending offline submissions are stored on the current device.
+- **Executor feed:** The server reads `suryakranti_acva_snapshot` only for an authenticated executor. Provide a row with `totalKg`, `accepted`, `held` items (`id`, `context`) and `dispatches` items (`id`, `stationId`, `arrival`). Enforce executor-only RLS and least-privilege grants on the source. For an exposed view use `security_invoker` and retain RLS on its source tables. Showcase Sahayata bookings populate a local dispatch list.
+
+See the [Supabase Data API security guide](https://supabase.com/docs/guides/api/securing-your-api) and the [n8n webhook documentation](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/).
+
+## Street maps and GPS
+
+The default Leaflet street map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles without a key. The Red Line geometry comes from [OpenStreetMap relation 8299495](https://www.openstreetmap.org/relation/8299495) under ODbL. The operator’s [annual report](https://portal.upmetrorail.com/documents/374/UPMRC_Annual_Report_2024-25_English.pdf) documents the operational corridor. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when deploying the showcase. Map tiles need a connection and are excluded from service-worker caching.
+
+GPS uses browser permission on HTTPS or localhost. The app keeps the fix in memory and measures straight-line distances. In-app driving directions use the public [OSRM demo API](https://project-osrm.org/docs/). Enable GPS sharing in Settings to send a rounded origin to OSRM. While the map is open, 38 bundled street routes from the default Hazratganj origin cover the fixed Metro, Discover, and charging pins without a network. These [route snapshots](lib/services/lucknow-street-routes.json) were computed with OSRM using [OpenStreetMap data](https://www.openstreetmap.org/copyright) under ODbL. Previously fetched routes from that origin also have a bounded device cache. GPS routes stay in memory. Destinations without a saved route show direct distance on a dashed line. Set `NEXT_PUBLIC_CARTO_BASEMAP_KEY` before building to offer the optional [CARTO Voyager layer](https://carto.com/blog/new-voyager-basemap/).
+
+The finder lists mapped fast chargers and provides neighbourhood searches, Shivanchal's published address and hours, and operator links for battery swapping. GoSmart settings save a local reference and never transmit the full card number. Discover uses [locally hosted, cropped WebP photos with per-image author and license credits](lib/services/lucknow-photo-credits.json).
+
+To add live charger and swap-station inventory, set `SURYAKRANTI_ENERGY_FEED_URL` to an authorised HTTPS JSON feed on the server. Set `SURYAKRANTI_ENERGY_FEED_TOKEN` when the feed requires a bearer token. The [feed schema](lib/services/energy-gateway.ts) accepts `{ "stations": [...] }` with a stable `id`, `kind` (`charger` or `swap`), `name`, `area`, `operator`, `connector`, `point` (`{ "lat": ..., "lng": ... }`), and an HTTPS operator `source` per station. Send an optional nonnegative `available` count with an ISO `observedAt` timestamp to show availability. Counts older than five minutes fall back to the operator link. The default showcase needs no feed.
+
+The carbon calculator applies an illustrative baseline-minus-project-minus-leakage model informed by ACM0016 and TOOL18. CEA v22.0 uses 0.675 tCO₂/MWh. The 0.727 factor is offered as a sensitivity scenario. App estimates and demo credits carry no independent verification or CCTS certification.
+
+For the optional Mappls India layer, set `NEXT_PUBLIC_MAPPLS_ACCESS_TOKEN` to a domain-restricted Mappls Web Maps token before building. Optional `NEXT_PUBLIC_MAPPLS_ELOCS` accepts a JSON object keyed by app destination IDs such as `hazratganj` and `rumi-darwaza`. Populate it with confirmed six-character Mappls pins. Cards with no configured pin link to the coordinates on Mappls. Mappls and Google navigation links work without configuring either variable. The embedded Mappls layer is subject to the account’s entitlements. [Mappls Web Maps SDK](https://developer.mappls.com/documentation/sdk/Web/Web%20JS/)
 
 ## Surya Sahayak
 
-Use the gold microphone button on rider screens for English or Hindi/Hinglish help. The default experience uses local app intents and available browser speech features. Typing and quick-action links work when voice input is unavailable.
+Open Surya Sahayak from the top bar or floating microphone on rider screens. Choose English, Hindi, or Awadhi for replies and suggested questions. The drawer keeps the conversation while you move between rider pages. Typing works offline once the page is loaded. Browser speech availability depends on your device, and Awadhi uses the Hindi speech locale.
 
-For optional Sarvam speech and chat, put the server-only key in `.env.local` and restart Next.js.
+Local assistance is the default. To offer Sarvam in your deployment, set the following environment variable on the server and restart Next.js. Riders can then opt in for a conversation.
 
 ```dotenv
 SARVAM_API_KEY=your_key_here
 ```
 
-The server adapter uses `sarvam-105b` for replies, `saaras:v4` for transcription, and `bulbul:v4-flash` for speech. When enabled, assistant prompts and recorded voice requests go through the configured provider. [Sarvam SDK integration](https://docs.sarvam.ai/api/integration/vercel-ai-sdk)
+The server adapter uses `sarvam-105b` for replies, `saaras:v4` for transcription, and `bulbul:v4-flash` for speech. Cloud requests send the prompt and recent conversation or recorded audio to Sarvam and can use API credits. [Sarvam SDK integration](https://docs.sarvam.ai/api/integration/vercel-ai-sdk)
 
 ## Production and offline behavior
 

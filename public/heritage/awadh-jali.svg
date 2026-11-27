@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 240" fill="none">
+  <defs>
+    <pattern id="jali" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M18 0 23 10 34 12 27 20 28 31 18 26 8 31 9 20 2 12 13 10ZM0 18H4M32 18H36M18 32V36" stroke="#969282" stroke-width=".65"/>
+      <circle cx="18" cy="17" r="2" fill="#969282"/>
+    </pattern>
+  </defs>
+  <path d="M134 240V150c0-32 15-50 37-66 9-7 18-17 22-30 10 6 19 6 27-8 8 14 17 14 27 8 4 13 13 23 22 30 22 16 37 34 37 66v90Z" fill="url(#jali)" stroke="#969282"/>
+  <path d="M116 240V150c0-37 18-62 43-81 15-12 26-35 27-49 16 8 28 2 34-10 6 12 18 18 34 10 1 14 12 37 27 49 25 19 43 44 43 81v90M95 240V148M345 240V148M12 239H428" stroke="#969282"/>
+</svg>

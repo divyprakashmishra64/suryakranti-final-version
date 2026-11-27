@@ -1,0 +1,251 @@
+:root {
+  --civic-width: 1400px;
+  --civic-gap: clamp(14px, 2vw, 26px);
+}
+
+:root[data-contrast="true"] {
+  --text: #14120f;
+  --muted: #332d26;
+  --line: #695d50;
+  --border-control: var(--line);
+}
+.red-line-badge {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border-radius: 5px;
+  padding: 3px 8px;
+  background: var(--primary);
+  color: #fff;
+  font-size: .74em;
+  font-weight: 700;
+}
+.civic-settings, .energy-stations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--civic-gap); align-items: start; }
+.civic-settings > [role="status"] { grid-column: 1 / -1; }
+.commuter-card { border-inline-start: 4px solid var(--primary); }
+.methodology-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+.methodology-card dl > div { background: var(--subtle); border-radius: 8px; padding: 10px; }
+.methodology-card dd { font-weight: 700; }
+.methodology-card details p { margin-top: 10px; }
+.energy-finder { scroll-margin-top: 20px; }
+.energy-finder .wallet-charger { padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.energy-finder [aria-pressed="true"] { box-shadow: inset 0 -3px var(--primary); }
+.street-directions ol { max-height: 260px; overflow: auto; padding-inline-start: 24px; margin-block: 7px; }
+.street-directions li { padding-block: 5px; border-bottom: 1px solid var(--line); }
+.map-hub .map-hub-place-visual[data-category] {
+  min-height: 114px;
+  background: url("/heritage/awadh-jali.svg") center / auto 150% no-repeat, var(--subtle);
+}
+.map-hub .map-hub-place-visual[data-category="parks"] { color: var(--active-text); }
+.map-hub .map-hub-place-visual[data-category="hubs"] { color: light-dark(#a40b24,#ff8798); }
+
+.app-shell .topbar-inner { max-width: var(--civic-width); }
+.app-shell .bottom-nav { gap: 3px; }
+.app-shell .bottom-nav :is(a, button) { flex: 1 1 0; }
+.app-shell .bottom-nav .bottom-nav-ai {
+  border: 1px solid var(--glass-line);
+  background: var(--subtle);
+  color: var(--primary-strong);
+  font-weight: 700;
+}
+.app-shell .bottom-nav .bottom-nav-ai:hover { border-color: var(--border-control); }
+.topbar-sahayak svg, .bottom-nav-ai svg { color: var(--text); }
+.topbar .topbar-settings { min-width: 44px; min-height: 44px; padding: 6px; }
+.app-shell .bottom-nav a[aria-current="page"] { box-shadow: inset 0 2px var(--primary); color: var(--active-text); }
+.app-shell .dashboard-tabs a[aria-current="page"] { box-shadow: inset 0 -2px var(--primary); }
+
+.civic-jali {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.civic-jali::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: url("/heritage/awadh-jali.svg") right -54px bottom -19px / auto 125% no-repeat;
+  opacity: .26;
+}
+
+.civic-home { width: min(100%, var(--civic-width)); padding-inline: clamp(12px, 3vw, 32px); }
+.civic-home .screen-header, .civic-map-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 168px;
+  padding: clamp(18px, 3vw, 40px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.civic-home .screen-header::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: url("/heritage/awadh-jali.svg") right -54px bottom -19px / auto 125% no-repeat;
+  opacity: .28;
+}
+.civic-home :is(.eyebrow, .screen-intro), .map-hub .civic-map-hero > div > p { color: var(--muted); }
+.civic-home .screen-header h1 { font-size: clamp(2.2rem, 1.85rem + 2.25vw, 4.1rem); }
+.civic-home .screen-header :focus-visible, .civic-map-hero :focus-visible { outline-color: var(--focus); }
+.civic-bento { display: grid; gap: var(--civic-gap); }
+.civic-bento > * { min-width: 0; }
+.home-bento .panel { padding: clamp(16px, 2.1vw, 28px); }
+.home-bento .balance-card { display: grid; align-content: center; justify-items: start; gap: 15px; }
+.home-bento .balance-card, .app-shell .wallet-balance { color: var(--text); background: var(--surface); }
+.home-bento .balance-card { border-color: var(--line); }
+.home-bento .balance-card::before { content: none; }
+.home-bento .balance-card .stat-detail { color: var(--muted); }
+.home-session { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.home-session .tag { flex: 0 1 auto; }
+
+.weekly-savings.panel { display: grid; align-content: start; gap: 16px; padding: clamp(13px, 2vw, 26px); }
+.weekly-savings header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 8px; }
+.weekly-savings header p { margin-top: 4px; color: var(--muted); font-size: .78rem; }
+.weekly-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 100px;
+  background: var(--subtle);
+  color: var(--primary-strong);
+  font-weight: 700;
+  font-size: .86rem;
+}
+.weekly-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 12px);
+  margin: 0;
+  padding: 0;
+}
+.weekly-bars li {
+  display: grid;
+  grid-template-rows: auto 88px auto;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  color: var(--muted);
+  font-size: .7rem;
+}
+.weekly-bar-value { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.weekly-bar-track {
+  position: relative;
+  width: min(100%, 38px);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 6px 6px 3px 3px;
+  background: var(--subtle);
+}
+.weekly-bar-track i {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--bar-fill);
+  border-radius: 5px 5px 2px 2px;
+  background: light-dark(#727d75, #a4afa8);
+}
+.weekly-bar-track i[data-peak="true"] { background: var(--text); }
+
+.app-shell :is(.dashboard-screen, .sahayata, .wallet-screen, .map-hub, .ride-connect, .auth-screen) { background: transparent; }
+.app-shell :is(.dashboard-screen, .sahayata, .wallet-screen, .map-hub, .ride-connect) .panel-glass {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+.app-shell .sahayata[data-accessible="true"] .panel-glass { border-color: var(--saha-border); }
+.app-shell :is(.dashboard-hero, .ride-hero, .wallet-hero, .sahayata-hero) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+}
+.app-shell :is(.dashboard-hero, .ride-hero, .wallet-hero, .sahayata-hero) p { color: var(--muted); }
+.app-shell :is(.ride-hero a, .dashboard-avatar-profile, .dashboard-sample, .dashboard-planting-icon) {
+  background: var(--subtle);
+  color: var(--text);
+  border-color: var(--line);
+}
+.app-shell :is(.dashboard-hero, .dashboard-planting, .ride-hero, .sahayata-hero) :focus-visible { outline-color: var(--focus); }
+.app-shell .dashboard-planting { color: var(--text); }
+.app-shell :is(.dashboard-planting > p, .dashboard-drive-list p) { color: var(--muted); }
+.app-shell .dashboard-planting::before { opacity: .2; filter: grayscale(1); }
+.app-shell :is(.dashboard-drive-list li, .dashboard-drive-empty, .dashboard-drives > summary) {
+  color: var(--text);
+  background: var(--subtle);
+  border-color: var(--line);
+}
+.app-shell .dashboard-drive-list p:last-child { color: var(--earned-ink); }
+.app-shell .dashboard-screen .dashboard-streak summary, .app-shell .dashboard-screen .dashboard-streak p {
+  background: var(--earned-bg);
+  color: var(--earned-ink);
+}
+.app-shell .dashboard-streak summary svg:first-child { color: var(--earned-ink); }
+.app-shell :is(.sahayata-view, .dashboard-hero .sahayata-link, .sahayata-link, .bottom-nav-highlight) {
+  color: var(--earned-ink);
+  background: var(--earned-bg);
+}
+.app-shell .sahayata-hero .sahayata-toggle small { color: inherit; }
+.app-shell :is(.map-hub-station-head, .ride-proximity-hero) {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+.app-shell :is(.map-hub-station-head p, .map-hub-station-head .map-hub-station-distance, .ride-proximity-hero p, .ride-proximity-hero .ride-distance) {
+  color: var(--muted);
+}
+.app-shell :is(.map-hub-station-icon, .ride-gold-icon) {
+  background: var(--subtle);
+  border-color: var(--line);
+  color: var(--text);
+}
+.app-shell .map-hub-place-visual { background: var(--subtle); color: var(--muted); }
+.app-shell .map-hub-legend .map-hub-route-key { border-color: var(--primary); }
+.app-shell .map-hub-legend .map-hub-rail-key { border-color: var(--primary); }
+.app-shell .ride-map-walk-key::before { border-color: var(--primary); }
+.app-shell .wallet-balance > svg, .app-shell .wallet-balance .wallet-balance-value { color: var(--earned-ink); }
+.app-shell .wallet-balance dl > div { background: var(--earned-bg); border-color: transparent; }
+.app-shell .wallet-balance dt, .app-shell .wallet-balance > p:last-child { color: var(--muted); }
+.home-bento .balance-card .muted, .home-bento .balance-card .stat-value { color: var(--text); }
+.home-bento .balance-card .stat-icon { background: var(--subtle); color: var(--text); }
+
+@media (min-width: 860px) {
+  .civic-bento { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .home-bento .weekly-savings, .home-recent { grid-column: span 7; }
+  .home-bento .balance-card, .home-log { grid-column: span 5; }
+  .home-current, .home-plan, .home-session { grid-column: 1 / -1; }
+  .leaderboard-impact .dashboard-impact { grid-column: span 7; }
+  .leaderboard-impact .weekly-savings { grid-column: span 5; }
+  .wallet-bento .wallet-balance, .wallet-ev-bento .wallet-ledger { grid-column: span 4; }
+  .wallet-bento .wallet-ledger, .wallet-ev-bento .wallet-showcase { grid-column: span 8; }
+  .wallet-bento-status, .wallet-rewards { grid-column: 1 / -1; }
+  .wallet-bento .wallet-balance, .wallet-bento .wallet-ledger { grid-row: 1; }
+  .wallet-bento .wallet-ledger { grid-column: 5 / -1; }
+  .wallet-ev-bento .wallet-ledger .wallet-triple { grid-template-columns: 1fr; }
+  .wallet-ev-bento .energy-finder { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .sahayata-bento .sahayata-booking { grid-column: span 7; }
+  .sahayata-bento .sahayata-guidance { grid-column: span 5; align-self: start; }
+}
+@media (min-width: 690px) {
+  .app-shell :is(.bottom-nav, .bottom-nav-frame) { width: min(710px, 100%); }
+  .app-shell .bottom-nav-frame .bottom-nav { width: 100%; }
+}
+@media (max-width: 470px) {
+  .app-shell .bottom-nav { gap: 1px; }
+  .app-shell .bottom-nav :is(a, button) { padding-inline: 3px; font-size: .72rem; }
+  .topbar .topbar-links { gap: 4px; }
+  .with-nav .topbar .topbar-links { width: 100%; flex-wrap: nowrap; }
+  .with-nav .topbar .topbar-sahayak { flex: 1 1 auto; min-width: 0; justify-content: flex-start; text-align: left; line-height: 1.25; }
+  .topbar .topbar-notifications { min-width: 44px; min-height: 44px; }
+  .topbar .topbar-notifications span { display: none; }
+}
+@media (max-width: 350px) {
+  .app-shell .bottom-nav :is(a, button) { font-size: .68rem; }
+}

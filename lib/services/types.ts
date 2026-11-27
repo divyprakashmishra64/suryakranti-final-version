@@ -10,6 +10,7 @@ export type Session = {
   name: string;
   role: Role;
   phone?: string;
+  source?: "hosted";
   startedAt: string;
   expiresAt: string;
 };

@@ -1,13 +1,10 @@
 .map-hub {
   min-height: calc(100dvh - 74px);
   padding: clamp(16px, 3vw, 38px) clamp(12px, 3vw, 30px) 36px;
-  background:
-    radial-gradient(ellipse at 0% 8%, light-dark(#0a3a2a1a, #0a3a2a91), transparent 53%),
-    radial-gradient(ellipse at 96% 2%, light-dark(#d4af3730, #d4af371c), transparent 48%),
-    var(--bg);
+  background: var(--bg);
 }
 .map-hub:focus { outline: none; }
-.map-hub-content { display: grid; gap: clamp(16px, 2.4vw, 27px); max-width: 1120px; margin-inline: auto; }
+.map-hub-content { display: grid; gap: clamp(16px, 2.4vw, 27px); max-width: var(--civic-width); margin-inline: auto; }
 .map-hub-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px 30px; }
 .map-hub-heading h1 { font-size: clamp(2.55rem, 1.9rem + 3vw, 4.35rem); line-height: .98; }
 .map-hub-heading p { margin-top: 9px; color: var(--muted); font-size: .9rem; }
@@ -17,11 +14,11 @@
 .map-hub-location p[data-device="true"] { color: var(--primary-strong); }
 
 .map-hub .panel-glass {
-  background: light-dark(#fffdf4eb, #182820e8);
-  border-color: light-dark(#b6c6b99e, #88ae9552);
+  background: var(--surface);
+  border-color: var(--line);
   border-radius: 22px;
   backdrop-filter: blur(20px);
-  box-shadow: 0 12px 34px light-dark(#0a3a2a1c, #0006), inset 0 1px light-dark(#fff, #ffffff18);
+  box-shadow: var(--shadow);
 }
 .map-hub-transit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; align-items: stretch; }
 .map-hub-map-card.panel { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; padding: 8px; }
@@ -40,7 +37,7 @@
   gap: 5px;
   padding: clamp(18px, 2.4vw, 27px);
   border-radius: 21px 21px 0 0;
-  background: radial-gradient(ellipse at 105% -15%, #d4af374d, transparent 66%), linear-gradient(125deg, #154c38, #0a3a2a);
+  background: var(--surface);
   color: #fff7dd;
 }
 .map-hub-station-icon {
@@ -51,7 +48,7 @@
   margin-bottom: 5px;
   border: 1px solid #d4af37b3;
   border-radius: 14px;
-  background: #0a3a2a91;
+  background: var(--subtle);
   color: #f0ce76;
 }
 .map-hub-station-head p { font-size: .79rem; color: #f1db9c; }
@@ -108,10 +105,10 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: radial-gradient(ellipse at 80% 0%, #d4af375c, transparent 71%), linear-gradient(120deg, #184c39, #0a3a2a);
+  background: var(--subtle);
   color: #f4d586;
 }
-.map-hub-place-visual[data-category="parks"] { background: radial-gradient(ellipse at 18% 90%, #d4af3742, transparent 69%), linear-gradient(130deg, #244933, #287352); }
+.map-hub-place-visual[data-category="parks"] { background: var(--subtle); }
 .map-hub-place-visual[data-category="shops"] { background: radial-gradient(ellipse at 70% 0%, #e5b95069, transparent 68%), linear-gradient(120deg, #714737, #4b2d23); }
 .map-hub-place-visual::after {
   position: absolute;
@@ -137,7 +134,9 @@
   .map-hub-places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 840px) {
-  .map-hub-transit { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
+  .map-hub-transit { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--civic-gap); }
+  .map-hub-map-card { grid-column: span 8; }
+  .map-hub-connection { grid-column: span 4; }
   .map-hub-places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {

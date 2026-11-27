@@ -1,24 +1,27 @@
 "use client";
 
-import Image from "next/image";
 import { QrCode } from "lucide-react";
-import { toDataURL } from "qrcode";
 import { useState, type FormEvent } from "react";
 import { BigButton } from "@/components/BigButton";
 import { Card } from "@/components/Card";
 import { StatusMessage } from "@/components/Screen";
 import { localeFor, useI18n } from "@/lib/i18n";
 import { creditDiscount, purposes, walletUpiGateway, type PaymentPreview, type PaymentPurpose, type WalletState } from "@/lib/services/wallet-upi-gateway";
+import { paymentMatrix, PaymentQr } from "./PaymentQr";
 
-export function UpiCheckout({ balance, riderId, onUpdate }: {
-  balance: number; riderId: string; onUpdate: (wallet: WalletState) => void;
+export function UpiCheckout({ balance, riderId, onUpdate, metroPreset, fare }: {
+  balance: number; riderId: string; onUpdate: (wallet: WalletState) => void; metroPreset: boolean; fare?: number;
 }) {
   const { t, language } = useI18n();
-  const [upi, setUpi] = useState("");
+  const [upi, setUpi] = useState(metroPreset ? "rider@upi" : "");
   const [purpose, setPurpose] = useState<PaymentPurpose>("metro");
-  const [amount, setAmount] = useState("150");
+  const [amount, setAmount] = useState(String(metroPreset ? 150 : fare ?? 150));
   const [discount, setDiscount] = useState(false);
-  const [order, setOrder] = useState<{ preview: PaymentPreview; qr: string }>();
+  const [order, setOrder] = useState<{ preview: PaymentPreview; qr: ReturnType<typeof paymentMatrix> } | undefined>(() => {
+    if (!metroPreset) return undefined;
+    const preview = walletUpiGateway.preview("rider@upi", "metro", 150, 0, false);
+    return { preview, qr: paymentMatrix(preview.qrText) };
+  });
   const [busy, setBusy] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string>();
@@ -31,19 +34,15 @@ export function UpiCheckout({ balance, riderId, onUpdate }: {
     setError(undefined);
   }
 
-  async function generate(event: FormEvent<HTMLFormElement>) {
+  function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     resetPreview();
-    setBusy(true);
     try {
       const preview = walletUpiGateway.preview(upi, purpose, Number(amount), balance, discount);
-      const qr = await toDataURL(preview.qrText, { width: 256, margin: 4, errorCorrectionLevel: "M" });
-      setOrder({ preview, qr });
+      setOrder({ preview, qr: paymentMatrix(preview.qrText) });
     } catch {
       setError("wallet.invalid");
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -102,10 +101,15 @@ export function UpiCheckout({ balance, riderId, onUpdate }: {
       </form>
       {order && <div className="wallet-qr">
         <h3>{t("wallet.qr")}</h3>
-        <Image src={order.qr} alt={t("wallet.qr")} width={256} height={256} unoptimized />
+        <PaymentQr matrix={order.qr} label={t("wallet.qr")} />
         <p>{order.preview.id} · {price.format(order.preview.total)}</p>
         {confirmed ? <StatusMessage tone="success">{t("wallet.confirmed")}</StatusMessage> :
           <BigButton variant="secondary" disabled={busy} onClick={confirm}>{t("wallet.confirm")}</BigButton>}
+      </div>}
+      {!order && <div className="wallet-qr-idle">
+        <span className="wallet-icon"><QrCode size={29} aria-hidden="true" /></span>
+        <h3>{t("wallet.qrPreview")}</h3>
+        <p>{t("wallet.qrIdle")}</p>
       </div>}
     </div>
   </Card>;

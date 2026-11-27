@@ -49,7 +49,7 @@
 }
 .sahayata-help .sahayata-call { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .sahayata-help small { display: block; margin-top: 3px; font-size: .8em; }
-.sahayata-help[data-accessible="true"] + .bottom-nav a { min-height: 62px; }
+.sahayata-help[data-accessible="true"] + .bottom-nav :is(a, button) { min-height: 62px; }
 
 .sahayata-dialog {
   --dialog-scale: 1;
@@ -67,7 +67,7 @@
   font-size: calc(1rem * var(--dialog-scale));
 }
 .sahayata-dialog[data-accessible="true"] { --dialog-scale: 1.2; }
-.sahayata-dialog::backdrop { background: #071d15b5; }
+.sahayata-dialog::backdrop { background: #4c3d2d42; }
 .sahayata-dialog-body { display: grid; gap: 12px; padding: 20px; }
 .sahayata-dialog .sahayata-dialog-body h2 { font-size: calc(1.6rem * var(--dialog-scale)); }
 .sahayata-dialog[data-accessible="true"] .button { min-height: 64px; }

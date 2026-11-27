@@ -16,16 +16,17 @@ function upcomingArrival() {
   }).format(Date.now() + 30 * 60_000).replace(" ", "T");
 }
 
-export function Booking({ riderId, stationId, setStation, profile, setProfile }: {
+export function Booking({ riderId, stationId, setStation, profile, setProfile, wheelchairPreset }: {
   riderId: string;
   stationId: string;
   setStation: (station: string) => void;
   profile: TravelerProfile;
   setProfile: (profile: TravelerProfile) => void;
+  wheelchairPreset: boolean;
 }) {
   const { language, t } = useI18n();
   const [arrival, setArrival] = useState("");
-  const [aids, setAids] = useState<Assistance[]>([]);
+  const [aids, setAids] = useState<Assistance[]>(wheelchairPreset ? ["wheelchair"] : []);
   const [preset, setPreset] = useState<SahayataPreset>();
   const [pass, setPass] = useState<SahayataPass>();
   const [busy, setBusy] = useState(false);

@@ -1,6 +1,11 @@
-import { Welcome } from "@/components/rider/RiderPages";
+import type { Metadata } from "next";
+import { BrandWelcome } from "@/components/brand/BrandWelcome";
+
+export const metadata: Metadata = {
+  description: "Awadh’s tehzeeb, clean solar energy, and Lucknow Metro connectivity. Begin at Rumi Darwaza.",
+};
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const { deleted } = await searchParams;
-  return <Welcome deleted={deleted === "1"} />;
+  return <BrandWelcome deleted={deleted === "1"} />;
 }

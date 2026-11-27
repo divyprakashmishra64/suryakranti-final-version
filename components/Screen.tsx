@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { ReadAloud } from "./ReadAloud";
 export { useReadAloud } from "./ReadAloud";
 
-export function Screen({ title, intro, children, className = "", eyebrow, artwork = false, actions }: {
-  title: string; intro?: string; children: ReactNode; className?: string; eyebrow?: string; artwork?: boolean; actions?: ReactNode;
+export function Screen({ title, intro, children, className = "", eyebrow, actions }: {
+  title: string; intro?: string; children: ReactNode; className?: string; eyebrow?: string; actions?: ReactNode;
 }) {
   return <main id="main-content" tabIndex={-1} className={`screen ${className}`}>
-    <header className={`screen-header ${artwork ? "welcome-hero" : ""}`}>
+    <header className="screen-header">
       <div className="screen-heading">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>

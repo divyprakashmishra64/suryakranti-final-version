@@ -1,5 +1,5 @@
 import { sarvamAiGateway, sarvamConfigured } from "@/lib/services/sarvam-ai-gateway";
-import { localSuryaReply, type AssistantLanguage } from "@/lib/services/surya-intents";
+import { isAssistantLanguage, localSuryaReply, type SuryaExchange } from "@/lib/services/surya-intents";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
@@ -46,13 +46,34 @@ export function GET() {
   return json({ configured: sarvamConfigured() });
 }
 
+function chatInput(body: string, isJson: boolean): { prompt: string; history: SuryaExchange[] } {
+  if (!isJson) return { prompt: body, history: [] };
+  const input: unknown = JSON.parse(body);
+  if (!input || typeof input !== "object" || !("prompt" in input) || typeof input.prompt !== "string"
+    || !("history" in input) || !Array.isArray(input.history) || input.history.length > 3) {
+    throw new Error("Invalid conversation");
+  }
+  const history = input.history.map((turn: unknown) => {
+    if (!turn || typeof turn !== "object" || !("question" in turn) || !("reply" in turn)
+      || typeof turn.question !== "string" || typeof turn.reply !== "string"
+      || turn.question.length > 500 || turn.reply.length > 800) throw new Error("Invalid exchange");
+    return { question: turn.question, reply: turn.reply };
+  });
+  return { prompt: input.prompt.trim(), history };
+}
+
 export async function POST(request: Request) {
-  if (!sarvamConfigured()) return json({ mode: "local" }, 503);
   const url = new URL(request.url);
-  if (request.headers.get("origin") !== url.origin) return json({ mode: "local" }, 403);
+  // Next can normalize the URL to its listener address. Host is the browser-facing authority.
+  const host = request.headers.get("host") ?? url.host;
+  const forwardedScheme = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const scheme = forwardedScheme === "https" || forwardedScheme === "http" ? `${forwardedScheme}:` : url.protocol;
+  if (request.headers.get("origin") !== `${scheme}//${host}`) return json({ mode: "local" }, 403);
+  if (!sarvamConfigured()) return json({ mode: "local" }, 503);
 
   const action = url.searchParams.get("action");
-  const language: AssistantLanguage = url.searchParams.get("lang") === "hi" ? "hi" : "en";
+  const requestedLanguage = url.searchParams.get("lang");
+  const language = isAssistantLanguage(requestedLanguage) ? requestedLanguage : "en";
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(12_000)]);
   try {
     if (action === "stt") {
@@ -63,12 +84,17 @@ export async function POST(request: Request) {
       return json({ text: await sarvamAiGateway.transcribe(audio, language, signal) });
     }
     if (action !== "chat" && action !== "tts") return json({ mode: "local" }, 400);
-    const text = new TextDecoder().decode(await readBytes(request, 3_400)).trim();
-    if (!text || text.length > 800) return json({ mode: "local" }, 400);
+    const body = new TextDecoder().decode(await readBytes(request, action === "chat" ? 18_000 : 3_400)).trim();
+    const isJson = request.headers.get("content-type")?.startsWith("application/json") === true;
+    let input;
+    try { input = chatInput(body, action === "chat" && isJson); }
+    catch { return json({ mode: "local" }, 400); }
+    const { prompt: text, history } = input;
+    if (!text || text.length > (action === "chat" ? 500 : 800)) return json({ mode: "local" }, 400);
     if (!reserveRequest()) return json({ mode: "local" }, 429);
     if (action === "tts") return json(await sarvamAiGateway.speak(text, language, signal));
-    const local = localSuryaReply(text, language);
-    return json({ text: (await sarvamAiGateway.reply(text, language, local.text, signal)) || local.text });
+    const local = localSuryaReply(text, language, history.at(-1)?.question);
+    return json({ text: (await sarvamAiGateway.reply(text, language, local.text, signal, history)) || local.text });
   } catch {
     return json({ mode: "local" }, 502);
   }

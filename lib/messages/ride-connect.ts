@@ -10,7 +10,7 @@ const entries = {
   "rideConnect.walkTo": ["Walk to {station}", "{station} तक पैदल", "{station} तक पैदल"],
   "rideConnect.allBuses": ["Show all buses", "सभी बसें दिखाएँ", "सब बस देखावा"],
   "rideConnect.heritage": ["Heritage landmarks", "विरासत स्थल", "धरोहर क जगह"],
-  "rideConnect.demo": ["Demo feed", "नमूना फ़ीड", "नमूना फ़ीड"],
+  "rideConnect.demo": ["Service preview", "सेवा की झलक", "सेवा क झलक"],
   "rideConnect.live": ["Live feed", "लाइव फ़ीड", "लाइव फ़ीड"],
   "rideConnect.stale": ["Showing the last update", "पिछला अपडेट दिख रहा है", "पिछला अपडेट देखावत है"],
   "rideConnect.previewData": ["Simulated arrivals, bus positions and crowd levels.", "आगमन, बस की जगह और भीड़ के नमूने।", "आवै क बखत, बस क जगह अउर भीड़ क नमूना।"],

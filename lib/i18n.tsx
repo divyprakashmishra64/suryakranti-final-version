@@ -10,7 +10,6 @@ import { mapHubMessages } from "./messages/map-hub";
 import { rideConnectMessages } from "./messages/ride-connect";
 import { sahayataMessages } from "./messages/sahayata";
 import { walletMessages } from "./messages/wallet";
-import { isThemeMode, preferencesStorageKey, type ThemeMode } from "./theme-config";
 
 export type Language = "en" | "hi" | "awa";
 export type TextSize = "normal" | "large" | "extra";
@@ -19,17 +18,21 @@ type Preferences = {
   textSize: TextSize;
   voice: boolean;
   notifications: boolean;
-  theme: ThemeMode;
   authAccessibility: boolean;
   sahayataAccessible: boolean;
+  contrast: boolean;
+  voiceSpeed: number;
+  routingConsent: boolean;
 };
 type Values = Record<string, string | number>;
 
 const defaults: Preferences = {
-  language: "en", textSize: "normal", voice: false, notifications: true, theme: "system",
+  language: "en", textSize: "normal", voice: false, notifications: true,
   authAccessibility: false, sahayataAccessible: false,
+  contrast: false, voiceSpeed: 1, routingConsent: false,
 };
 const changeEvent = "suryakanti:preferences";
+const preferencesStorageKey = "suryakanti.preferences";
 let snapshot = defaults;
 let serialized: string | null | undefined;
 
@@ -39,7 +42,7 @@ function getPreferences() {
     if (raw === serialized) return snapshot;
     serialized = raw;
     const stored = raw ? JSON.parse(raw) : null;
-    snapshot = { ...defaults, ...stored, theme: isThemeMode(stored?.theme) ? stored.theme : defaults.theme };
+    snapshot = { ...defaults, ...stored };
   } catch {
     // Keep usable defaults or the current in-memory preferences.
   }
@@ -107,6 +110,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = preferences.language;
     document.documentElement.dataset.textSize = preferences.textSize;
+    document.documentElement.dataset.contrast = String(preferences.contrast);
   }, [preferences]);
   return <I18n.Provider value={makeContext(preferences)}>{children}</I18n.Provider>;
 }

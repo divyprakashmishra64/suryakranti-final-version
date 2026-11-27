@@ -13,7 +13,7 @@ export function RiderProfile({ name, streakDays, isSample }: {
 }) {
   const { t, language } = useI18n();
   const [initial = ""] = Array.from(name.trim());
-  return <header className="dashboard-hero">
+  return <header className="dashboard-hero civic-jali">
     <div className="dashboard-hero-copy">
       <div className="dashboard-profile">
         <span className="dashboard-avatar dashboard-avatar-profile" aria-hidden="true">{initial.toLocaleUpperCase()}</span>

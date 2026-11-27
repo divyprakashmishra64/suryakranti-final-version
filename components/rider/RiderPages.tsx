@@ -2,7 +2,7 @@
 
 import {
   ArrowRight, Bell, CarFront, CircleHelp, ClipboardCheck, Coins, Download, FileQuestion, Gift,
-  Hand, House, Landmark, Leaf, LogOut, MapPin, ScanLine, Send, Share2, ShieldCheck,
+  Hand, House, Landmark, Leaf, LogOut, MapPin, ScanLine, Send, Share2,
   Ticket, TrainFront, Trash2, Trophy, WifiOff,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -14,9 +14,13 @@ import { BigButton } from "../BigButton";
 import { Card } from "../Card";
 import { Screen, StatusMessage, useReadAloud } from "../Screen";
 import { StatCard } from "../StatCard";
-import { ThemeSelect } from "../ThemeSelect";
 import { TravelCard } from "../TravelCard";
 import { SahayataLink } from "../sahayata/SahayataLink";
+import { CommuterSettings } from "./CommuterSettings";
+import { readSample } from "@/lib/services/store";
+import { mappedStations } from "@/lib/services/map-gateway";
+import { WeeklySavings } from "../dashboard/WeeklySavings";
+import { dmrvService } from "@/lib/services/dmrvService";
 
 function useData<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T>();
@@ -32,7 +36,8 @@ function useData<T>(load: () => Promise<T>) {
     }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
   }, [load, version]);
-  return { data, error, refresh: () => setVersion((previous) => previous + 1) };
+  const refresh = useCallback(() => setVersion((previous) => previous + 1), []);
+  return { data, error, refresh };
 }
 
 function Loading({ error, retry }: { error: boolean; retry: () => void }) {
@@ -68,7 +73,7 @@ function localTime(value: string, language: Language) {
     .format(new Date(value));
 }
 
-export function Welcome({ deleted = false }: { deleted?: boolean }) {
+function InstallActions() {
   const { t } = useI18n();
   const { prompt, installed } = useInstallPrompt();
   const [showInstructions, setShowInstructions] = useState(false);
@@ -90,13 +95,9 @@ export function Welcome({ deleted = false }: { deleted?: boolean }) {
     setShowInstructions(true);
   }
 
-  return <Screen title={t("app.name")} intro={t("welcome.tagline")} eyebrow={t("welcome.context")} artwork className="welcome">
-    <Card variant="glass" className="welcome-card stack">
-      {deleted && <StatusMessage tone="success">{t("settings.deleted")}</StatusMessage>}
-      <p>{t("welcome.description")}</p>
-      <LanguageChoices />
+  return <section className="panel stack">
+      <h2>{t("welcome.install")}</h2>
       <div className="button-row welcome-actions">
-        <BigButton href="/notice" icon={<ArrowRight aria-hidden="true" />}>{t("welcome.start")}</BigButton>
         <BigButton variant="secondary" onClick={() => void install()} disabled={installed || accepted}
           icon={<Download aria-hidden="true" />} aria-expanded={showInstructions} aria-controls="install-help">
           {t(installed || accepted ? "welcome.installed" : "welcome.install")}
@@ -110,69 +111,99 @@ export function Welcome({ deleted = false }: { deleted?: boolean }) {
         </ol>
         <p className="muted">{t("welcome.otherInstall")}</p>
       </section>
-    </Card>
-  </Screen>;
+  </section>;
 }
 
 async function homeData(riderId: string) {
-  const [balance, open, allowance, history, stations] = await Promise.all([
+  const [balance, open, allowance, history, stations, commute, receipts] = await Promise.all([
     rewards.getBalance(riderId), trips.getOpen(riderId), trips.getManualAllowance(riderId),
-    trips.list(riderId), config.listStations(),
+    trips.list(riderId), config.listStations(), readSample((state) => state.commuterProfiles?.[riderId]), dmrvService.list(riderId),
   ]);
-  return { balance, open, allowance, history: history.filter((trip) => trip.status !== "open").slice(0, 3), stations };
+  return { balance, open, allowance, history: history.filter((trip) => trip.status !== "open").slice(0, 3), stations, commute, receipts, fetchedAt: Date.now() };
 }
 
 export function RiderHome() {
-  const { id } = useRiderSession();
+  const { id, name: riderName, source } = useRiderSession();
   const { t, language } = useI18n();
   const load = useCallback(() => homeData(id), [id]);
   const { data, error, refresh } = useData(load);
+  useEffect(() => {
+    const update = () => refresh();
+    window.addEventListener("suryakranti:dmrv-sync", update);
+    return () => window.removeEventListener("suryakranti:dmrv-sync", update);
+  }, [refresh]);
   const name = (stationId: string | null) => stationName(data?.stations.find((station) => station.id === stationId), language);
-  return <Screen title={t("home.title")} intro={t("home.hello", { name: t("home.sampleName") })} eyebrow={t("app.context")} actions={<SahayataLink />}>
+  return <Screen className="civic-home" title={t("home.title")} intro={t("home.hello", { name: riderName })} eyebrow={t("app.context")} actions={<SahayataLink />}>
     <div className="stack">
-      <span className="tag tag-sample"><ShieldCheck size={19} aria-hidden="true" />{t("app.sample")}</span>
-      <div className="button-row">
-        <BigButton href="/dashboard/leaderboard" variant="secondary" icon={<Trophy size={21} aria-hidden="true" />}>
-          {t("dashboard.entry")}
-        </BigButton>
-      </div>
-      {data ? <div className="home-columns">
-        <div className="stack">
-          <div className="panel balance-card">
-            <StatCard label={t("home.balance")} value={t("points.withNumber", { points: data.balance })}
-              detail={t("home.balanceCopy")} icon={<Coins aria-hidden="true" />} />
+      <nav className="home-taskbar" aria-label="Commuter shortcuts">
+        <BigButton href="/map" icon={<MapPin size={19} aria-hidden="true" />}>Plan a journey</BigButton>
+        <BigButton href="/scan" variant="secondary" icon={<ScanLine size={19} aria-hidden="true" />}>Log a Metro Trip / Scan Ticket</BigButton>
+        <BigButton href="/dashboard/leaderboard" variant="quiet" icon={<Trophy size={19} aria-hidden="true" />}>{t("dashboard.entry")}</BigButton>
+      </nav>
+      {data ? <div className="civic-bento home-bento">
+          <WeeklySavings ledger={{ receipts: data.receipts, timestamp: data.fetchedAt }} />
+          <div className="panel balance-card civic-jali">
+            <StatCard label="Green Points" value={t("points.withNumber", { points: source === "hosted"
+              ? data.receipts.reduce((sum, { receipt }) => sum + (receipt?.greenPoints ?? 0), 0) : data.balance })}
+              detail={source === "hosted" ? "From verified receipts synced to this device." : t("home.balanceCopy")} icon={<Coins aria-hidden="true" />} />
+            {source !== "hosted" && <BigButton href="/rewards" variant="secondary">{t("nav.rewards")}</BigButton>}
           </div>
-          {data.open && <section className="panel stack">
+          {data.open && <section className="panel stack home-current">
             <h2>{t("home.progress")}</h2>
             <p>{t("home.openTrip", { station: name(data.open.entryStationId), time: localTime(data.open.startedAt, language) })}</p>
             <BigButton href="/exit" icon={<TrainFront aria-hidden="true" />}>{t("home.exit")}</BigButton>
           </section>}
-          <section className="panel stack">
-            <h2>{t("home.ride")}</h2>
-            <BigButton href={data.open ? "/exit" : "/scan"} className="button-large" icon={<ScanLine aria-hidden="true" />}>{t("home.scan")}</BigButton>
-            <BigButton href={data.open ? "/exit" : "/scan?code=1"} variant="secondary" icon={<Ticket aria-hidden="true" />}>{t("home.enterCode")}</BigButton>
-            <BigButton href="/manual" variant="quiet" icon={<Hand aria-hidden="true" />}>{t("home.manual")}</BigButton>
-            <p><strong>{t("tripStatus.self-reported")}</strong> · {t("home.allowance", { remaining: data.allowance.remaining, limit: data.allowance.limit })}</p>
-          </section>
-        </div>
-        <div className="stack">
-          <section className="panel stack">
-            <h2>{t("home.recent")}</h2>
+          <section className="panel stack home-recent">
+            <h2>Recent rides &amp; audit receipts</h2>
+            {data.receipts.slice(0, 3).map((record) => <article className="home-audit-row" key={record.input.ticketCode}>
+              <div><strong>{record.input.mode === "metro" ? "Metro" : "Metro + EV feeder"}</strong>
+                <p>{formatDate(record.capturedAt, language)} · {record.receipt?.status === "verified" ? "Verified" :
+                  record.receipt?.status === "held" ? "Held for Review" : "Pending verification"}</p></div>
+              {record.receipt && <div><code className="audit-badge">{record.receipt.auditId}</code>
+                <p>+{record.receipt.greenPoints} Green Points</p></div>}
+            </article>)}
             {data.history.length ? data.history.map((trip) => <TravelCard key={trip.id} href={`/trips/${trip.id}`}
               route={[name(trip.entryStationId), name(trip.exitStationId)].filter(Boolean).join(" → ")}
               date={formatDate(trip.startedAt, language)}
               status={t(`tripStatus.${trip.source === "manual" ? "self-reported" : trip.status}`)}
               points={t("points.withNumber", { points: trip.points })} />)
-              : <div className="empty-state"><TrainFront aria-hidden="true" /><p>{t("home.noTrips")}</p></div>}
+              : !data.receipts.length && <div className="empty-state"><TrainFront aria-hidden="true" /><p>{t("home.noTrips")}</p></div>}
             <BigButton href="/trips" variant="secondary" icon={<ArrowRight aria-hidden="true" />}>{t("home.allTrips")}</BigButton>
           </section>
-          <section className="panel stack">
-            <h2>{t("home.plan")}</h2>
-            <BigButton variant="secondary" href="/dashboard/map-hub" icon={<MapPin aria-hidden="true" />}>{t("mapHub.entry")}</BigButton>
-            <BigButton variant="secondary" href="/dashboard/ride-connect" icon={<CarFront aria-hidden="true" />}>{t("rideConnect.title")}</BigButton>
+          <section className="panel stack home-log">
+            <h2>{t("home.ride")}</h2>
+            <BigButton href="/scan" icon={<ScanLine aria-hidden="true" />}>Log a completed ride</BigButton>
+            {source !== "hosted" && <>
+            <BigButton href={data.open ? "/exit" : "/scan?flow=gate"} variant="secondary" icon={<ScanLine aria-hidden="true" />}>Try separate entry and exit</BigButton>
+            <BigButton href={data.open ? "/exit" : "/scan?code=1"} variant="secondary" icon={<Ticket aria-hidden="true" />}>{t("home.enterCode")}</BigButton>
+            <BigButton href="/manual" variant="quiet" icon={<Hand aria-hidden="true" />}>{t("home.manual")}</BigButton>
+            <p><strong>{t("tripStatus.self-reported")}</strong> · {t("home.allowance", { remaining: data.allowance.remaining, limit: data.allowance.limit })}</p>
+            </>}
           </section>
-          <BigButton href="/ending" variant="quiet" icon={<ClipboardCheck aria-hidden="true" />}>{t("home.end")}</BigButton>
-        </div>
+          <section className="panel stack home-plan">
+            <h2>{t("home.plan")}</h2>
+            <div className="button-row">
+              <BigButton variant="secondary" href="/map" icon={<MapPin aria-hidden="true" />}>{t("mapHub.entry")}</BigButton>
+              <BigButton variant="secondary" href="/dashboard/ride-connect" icon={<CarFront aria-hidden="true" />}>{t("rideConnect.title")}</BigButton>
+              {(["home", "work"] as const).map((kind) => {
+                const stop = mappedStations.find(({ station }) => station.id === data.commute?.[kind]);
+                return stop && <BigButton key={kind} variant="secondary" href={`/dashboard/map-hub?view=transit&station=${stop.station.id}`}>
+                  {kind === "home" ? "Home" : "Work"} · {stationName(stop.station, language)}
+                </BigButton>;
+              })}
+            </div>
+          </section>
+          <section className="panel stack home-plan">
+            <h2>EV Charging &amp; Battery Swapping</h2>
+            <p>Find a fast charger or check the swap network for your two- or three-wheeler.</p>
+            <BigButton href="/dashboard/wallet?tab=ev#ev-finder" variant="secondary">Find chargers and swap stations</BigButton>
+          </section>
+          <div className="home-session">
+            <div className="button-row">
+              <BigButton href="/help" variant="quiet" icon={<CircleHelp aria-hidden="true" />}>{t("nav.help")}</BigButton>
+            </div>
+            <BigButton href="/ending" variant="quiet" icon={<ClipboardCheck aria-hidden="true" />}>{t("home.end")}</BigButton>
+          </div>
       </div> : <Loading error={error} retry={refresh} />}
     </div>
   </Screen>;
@@ -330,7 +361,6 @@ export function SettingsPage() {
   const router = useRouter();
   const { id } = useRiderSession();
   const { t, textSize, setPreferences, voice, notifications } = useI18n();
-  const [requested, setRequested] = useState(false);
   const [deleteStep, setDeleteStep] = useState(0);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -355,7 +385,7 @@ export function SettingsPage() {
   }
 
   return <Screen title={t("settings.title")}>
-    <div className="stack content-narrow">
+    <div className="civic-settings">
       <Card as="section" className="stack">
         <h2>{t("settings.display")}</h2>
         <LanguageChoices />
@@ -365,7 +395,6 @@ export function SettingsPage() {
             {(["normal", "large", "extra"] as const).map((size) => <option value={size} key={size}>{t(`settings.${size}`)}</option>)}
           </select>
         </div>
-        <ThemeSelect />
       </Card>
       <section className="panel stack">
         <h2>{t("settings.preferences")}</h2>
@@ -373,12 +402,10 @@ export function SettingsPage() {
         <label className="check-row"><input type="checkbox" checked={notifications}
           onChange={(event) => setPreferences({ notifications: event.target.checked })} />{t("updates.title")}</label>
       </section>
+      <CommuterSettings />
+      <InstallActions />
       <section className="panel stack">
         <h2>{t("settings.account")}</h2>
-        <BigButton variant="secondary" icon={<Download aria-hidden="true" />} onClick={() => setRequested(true)}>
-          {t("settings.download")}
-        </BigButton>
-        {requested && <StatusMessage tone="success">{t("settings.requested")}</StatusMessage>}
         {deleteStep === 0 ? <BigButton variant="secondary" icon={<Trash2 aria-hidden="true" />}
           onClick={() => setDeleteStep(1)}>{t("settings.delete")}</BigButton> : <div className="stack">
           <p>{t("settings.deleteIntro")}</p>

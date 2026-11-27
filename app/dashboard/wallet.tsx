@@ -7,6 +7,7 @@ import { useRiderSession } from "@/components/AppShell";
 import { BigButton } from "@/components/BigButton";
 import { StatusMessage } from "@/components/Screen";
 import { CarbonWallet } from "@/components/wallet/CarbonWallet";
+import { CarbonMethodology } from "@/components/wallet/CarbonMethodology";
 import { EvDiscovery } from "@/components/wallet/EvDiscovery";
 import { UpiCheckout } from "@/components/wallet/UpiCheckout";
 import { useWallet } from "@/components/wallet/use-wallet";
@@ -21,11 +22,15 @@ export default function Wallet() {
   const { t } = useI18n();
   const { id } = useRiderSession();
   const { wallet, setWallet, failed, retry } = useWallet(id);
-  const selected = useSearchParams().get("tab");
+  const search = useSearchParams();
+  const selected = search.get("tab");
+  const metroPreset = search.get("preset") === "metro-150";
+  const requestedFare = Number(search.get("fare"));
+  const fare = Number.isInteger(requestedFare) && requestedFare > 0 && requestedFare <= 5000 ? requestedFare : undefined;
   const tab = selected === "ev" || selected === "upi" ? selected : "carbon";
   return <main id="main-content" tabIndex={-1} className="wallet-screen">
     <div className="wallet-content">
-      <header className="wallet-hero"><h1>{t("wallet.title")}</h1><p>{t("wallet.intro")}</p></header>
+      <header className="wallet-hero civic-jali"><h1>{t("wallet.title")}</h1><p>{t("wallet.intro")}</p></header>
       <nav className="dashboard-tabs wallet-tabs" aria-label={t("wallet.tabs")}>
         {walletTabs.map((view) => {
           const Icon = icons[view];
@@ -40,8 +45,9 @@ export default function Wallet() {
         })}
       </nav>
       {tab === "ev" ? <EvDiscovery /> : wallet ? (
-        tab === "upi" ? <UpiCheckout balance={walletTotals(wallet).balance} riderId={id} onUpdate={setWallet} /> :
-          <CarbonWallet wallet={wallet} riderId={id} onUpdate={setWallet} />
+        tab === "upi" ? <UpiCheckout key={`${metroPreset}:${fare ?? ""}`} metroPreset={metroPreset} fare={fare}
+          balance={walletTotals(wallet).balance} riderId={id} onUpdate={setWallet} /> :
+          <><CarbonWallet wallet={wallet} riderId={id} onUpdate={setWallet} /><CarbonMethodology /></>
       ) : failed ? <div className="wallet-stack">
         <StatusMessage tone="error">{t("app.error")}</StatusMessage>
         <BigButton variant="secondary" onClick={retry}>{t("app.retry")}</BigButton>

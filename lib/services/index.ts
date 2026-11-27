@@ -78,11 +78,16 @@ export const auth: AuthService = {
     return statusOf(session, now) === "active" ? session : null;
   }),
   getSessionStatus: (scope) => readSample((state, now) => statusOf(toScopedSession(state, scope), now)),
-  logout: (scope) => editSample((state) => {
-    const target = scope ?? state.latestScope;
-    state.sessions[target] = null;
-    if (target === "rider") state.otp = null;
-  }),
+  logout: async (scope) => {
+    const hosted = await editSample((state) => {
+      const target = scope ?? state.latestScope;
+      const current = state.sessions[target];
+      state.sessions[target] = null;
+      if (target === "rider") state.otp = null;
+      return current?.source === "hosted";
+    });
+    if (hosted) await fetch("/api/session", { method: "DELETE" }).catch(() => {});
+  },
   deleteAccount: (riderId) => editSample((state, now) => {
     const session = state.sessions.rider;
     if (session?.id !== riderId || statusOf(session, now) !== "active") throw new ServiceError("not_found");
@@ -96,7 +101,10 @@ export const auth: AuthService = {
     state.queue = state.queue.filter((item) => item.riderId !== riderId);
     if (state.dashboardCheers) delete state.dashboardCheers[riderId];
     if (state.sahayataPresets) delete state.sahayataPresets[riderId];
+    if (state.commuterProfiles) delete state.commuterProfiles[riderId];
     if (state.carbonWallets) delete state.carbonWallets[riderId];
+    if (state.dmrvRides) state.dmrvRides = state.dmrvRides.filter((ride) => ride.riderId !== riderId);
+    if (state.sahayataDispatches) state.sahayataDispatches = state.sahayataDispatches.filter((entry) => entry.riderId !== riderId);
   }),
 };
 
@@ -172,8 +180,10 @@ export const trips: TripsService = {
 
 function balanceOf(state: SampleState, riderId: string): number {
   const issued = state.trips.filter((trip) => trip.riderId === riderId).reduce((sum, trip) => sum + trip.points, 0);
+  const demoDmrv = (state.dmrvRides ?? []).filter((ride) => ride.riderId === riderId && ride.source === "showcase")
+    .reduce((sum, ride) => sum + (ride.receipt?.greenPoints ?? 0), 0);
   const used = state.redemptions.filter((item) => item.riderId === riderId).reduce((sum, item) => sum + item.cost, 0);
-  return issued - used;
+  return issued + demoDmrv - used;
 }
 
 // TODO(Supabase): fetch the approved rewards catalogue and commit fulfilment and ledger changes together.

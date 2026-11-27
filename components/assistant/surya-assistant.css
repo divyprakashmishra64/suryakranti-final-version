@@ -1,50 +1,154 @@
+.topbar .topbar-sahayak {
+  gap: 7px;
+  min-height: 44px;
+  padding-inline: 13px;
+  border: 1px solid var(--border-control);
+  border-radius: 100px;
+  background: var(--subtle);
+  color: var(--primary-strong);
+  font-size: .85rem;
+  white-space: normal;
+}
+
 .surya-orb {
-  position: fixed; z-index: 6; right: max(12px, env(safe-area-inset-right));
-  display: grid; place-items: center; width: 58px; height: 58px;
-  border: 1px solid #f3d78c; border-radius: 50%;
-  background: linear-gradient(145deg, #f4da86, #d4af37 62%);
-  color: #18372b; box-shadow: 0 8px 23px #06271d50;
+  position: fixed;
+  z-index: 6;
+  right: max(14px, env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--border-control);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
 }
-.surya-orb svg:last-child { position: absolute; top: 8px; right: 8px; }
 .surya-dialog {
-  position: fixed; inset: auto max(10px, env(safe-area-inset-right)) 72px auto;
-  width: min(438px, calc(100% - 20px)); margin: 0;
-  border: 1px solid var(--accent); border-radius: 18px; overflow: auto;
-  background: var(--glass-surface); color: var(--text);
-  backdrop-filter: blur(22px); box-shadow: var(--shadow);
+  position: fixed;
+  inset: auto max(10px, env(safe-area-inset-right)) 72px auto;
+  width: min(575px, calc(100% - 20px));
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--glass-line);
+  border-radius: 22px;
+  overflow: auto;
+  background: var(--glass-surface);
+  color: var(--text);
+  backdrop-filter: blur(22px);
+  box-shadow: var(--shadow);
 }
-.surya-dialog::backdrop { background: #071d1578; }
-.surya-panel { display: grid; gap: 11px; padding: 14px; }
-.surya-panel header, .surya-settings { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
-.surya-panel header p, .surya-settings span { color: var(--muted); font-size: .77rem; }
-.surya-settings { align-items: center; flex-wrap: wrap; }
-.surya-settings select, .surya-form input {
-  min-height: 44px; min-width: 0; padding: 6px 8px; border: 1px solid var(--border-control);
-  border-radius: 9px; background: var(--surface); color: var(--text); font-size: max(16px, .82rem);
+.surya-dialog::backdrop { background: #4c3d2d42; }
+.surya-panel { display: grid; gap: 13px; padding: clamp(12px, 3vw, 22px); }
+.surya-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px; }
+.surya-insignia {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 49px;
+  border: 1px solid var(--line);
+  border-radius: 24px 24px 8px 8px;
+  background: var(--subtle);
+  color: var(--text);
+}
+.surya-header h2 { font-size: 1.8rem; }
+.surya-header p, .surya-dialect { color: var(--muted); font-size: .78rem; }
+.surya-header p span { white-space: nowrap; }
+.surya-settings { display: grid; gap: 7px; border-block: 1px solid var(--glass-line); padding-block: 10px; }
+.surya-options {
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 5px;
+}
+.surya-options legend { margin-bottom: 4px; font-size: .77rem; color: var(--muted); }
+.surya-options label { position: relative; display: flex; }
+.surya-options span, .surya-prompts button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 9px;
+  border: 1px solid var(--border-control);
+  border-radius: 9px;
+  font-size: .78rem;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+}
+.surya-languages span, .surya-prompts button { border-radius: 100px; }
+.surya-options input:checked + span { background: var(--subtle); color: var(--text); border-color: var(--border-control); }
+.surya-options input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.surya-options input:disabled + span, .surya-prompts button:disabled { opacity: .58; cursor: default; }
+.surya-transcript {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  max-height: clamp(150px, 34dvh, 340px);
+  min-height: 85px;
+  overflow: auto;
+  padding: 11px;
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  background: var(--surface);
+  scrollbar-width: thin;
+  font-size: .91rem;
+}
+.surya-turn { display: grid; gap: 7px; }
+.surya-user, .surya-bubble { width: fit-content; max-width: 95%; padding: 9px 11px; border-radius: 13px; }
+.surya-user {
+  justify-self: end;
+  background: var(--info-bg);
+  color: var(--info-text);
+  border-end-end-radius: 3px;
+}
+.surya-bubble { background: var(--subtle); border-end-start-radius: 3px; }
+.surya-reply-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; }
+.surya-reply-actions button, .surya-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  color: var(--primary-strong);
+  font-size: .78rem;
+  font-weight: 700;
+}
+.surya-reply-actions button { padding-inline: 4px; }
+.surya-card { padding-inline: 8px; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface); }
+.surya-prompts { display: flex; flex-wrap: wrap; gap: 5px; }
+.surya-prompts button:hover:not(:disabled), .surya-card:hover { border-color: var(--border-control); background: var(--subtle); }
+.surya-form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+.surya-form input {
+  min-height: 45px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border-control);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: max(16px, .87rem);
 }
 .surya-close, .surya-form button {
-  display: grid; flex: none; place-items: center; min-width: 44px; min-height: 44px;
-  border: 1px solid var(--border-control); border-radius: 9px; background: var(--subtle); color: var(--primary-strong);
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border-control);
+  border-radius: 9px;
+  background: var(--subtle);
+  color: var(--primary-strong);
 }
 .surya-form button[type="submit"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary-outline); }
-.surya-form button:disabled { opacity: .6; }
-.surya-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.surya-actions a {
-  display: flex; align-items: center; justify-content: space-between; gap: 4px;
-  min-height: 44px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 9px;
-  background: var(--surface); color: var(--primary-strong); font-size: .75rem; font-weight: 700; text-decoration: none;
-}
-.surya-reply { display: grid; gap: 5px; padding: 8px; border-radius: 10px; background: var(--subtle); font-size: .8rem; }
-.surya-question { color: var(--muted); font-weight: 700; }
-.surya-reply a, .surya-reply button {
-  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; justify-self: start;
-  color: var(--primary-strong); font-weight: 700; text-decoration: underline;
-}
-.surya-form { display: grid; gap: 5px; font-size: .8rem; }
-.surya-form > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; }
-.surya-status { display: flex; align-items: center; gap: 8px; color: var(--primary-strong); font-size: .78rem; font-weight: 700; }
+.surya-form button:disabled { opacity: .58; }
+.surya-status { display: flex; align-items: center; gap: 8px; color: var(--primary-strong); font-size: .81rem; font-weight: 700; }
 .surya-wave { display: flex; align-items: center; gap: 3px; height: 19px; }
-.surya-wave i { width: 3px; height: 15px; border-radius: 3px; background: var(--accent); animation: surya-wave .9s ease-in-out infinite alternate; }
-.surya-wave i:nth-child(even) { animation-delay: .28s; }
+.surya-wave i { width: 3px; height: 15px; border-radius: 3px; background: var(--focus); animation: surya-wave .65s ease-in-out infinite alternate; }
+.surya-wave i:nth-child(even) { animation-delay: .25s; }
 @keyframes surya-wave { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+@media (max-width: 380px) {
+  .surya-header { gap: 6px; }
+  .surya-header p span { white-space: normal; }
+  .surya-insignia { width: 34px; }
+}
 @media (prefers-reduced-motion: reduce) { .surya-wave i { animation: none; } }

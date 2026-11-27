@@ -1,33 +1,31 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { Bell, ShieldCheck, Wallet } from "lucide-react";
+import { AudioLines, Bell, Settings, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { BigButton } from "./BigButton";
-import { ThemeSelect } from "./ThemeSelect";
-import { walletPath } from "@/lib/services/wallet-upi-gateway";
+import { SuryakrantiLogo } from "./brand/SuryakrantiLogo";
 
-export function TopBar({ rider, staff, authentication }: { rider: boolean; staff: boolean; authentication: boolean }) {
+export function TopBar({ rider, staff, splash, onAssistant }: {
+  rider: boolean; staff: boolean; splash: boolean; onAssistant: () => void;
+}) {
   const { t, notifications } = useI18n();
   return <header className="topbar">
     <div className="topbar-inner">
-      <Link href={staff ? "/admin" : rider ? "/home" : "/"} className="wordmark">
-        <Image src="/icons/suryakanti-192.png" alt="" width={43} height={43} priority />
-        {t("app.name")}
-      </Link>
-      <nav className="topbar-links" aria-label={t("nav.label")}>
-        <ThemeSelect compact />
-        {rider && <BigButton href={walletPath} variant="quiet" className="topbar-wallet"
-          aria-label={t("wallet.nav")} icon={<Wallet size={20} aria-hidden="true" />}><span>{t("wallet.nav")}</span></BigButton>}
+      <Link href={rider ? "/home" : "/"} className="wordmark" aria-label={t("app.name")}><SuryakrantiLogo variant="lockup" /></Link>
+      {!splash && <nav className="topbar-links" aria-label={t("nav.label")}>
+        <BigButton variant="quiet" className="topbar-sahayak" aria-haspopup="dialog" aria-controls="surya-dialog"
+          onClick={onAssistant} icon={<AudioLines size={18} aria-hidden="true" />}>{t("nav.askSurya")}</BigButton>
+        {rider && <BigButton href="/settings" variant="quiet" className="topbar-settings"
+          aria-label={t("nav.settings")} icon={<Settings size={20} aria-hidden="true" />} />}
         {rider && notifications && <BigButton href="/notifications" variant="quiet" className="topbar-notifications"
           aria-label={t("nav.notifications")} icon={<Bell aria-hidden="true" />}>
           <span>{t("nav.notifications")}</span>
         </BigButton>}
-        {!rider && !staff && !authentication && <BigButton href="/admin/sign-in" variant="quiet" icon={<ShieldCheck aria-hidden="true" />}>
+        {staff && <BigButton href="/home/executor" variant="quiet" icon={<ShieldCheck size={18} aria-hidden="true" />}>
           {t("nav.staff")}
         </BigButton>}
-      </nav>
+      </nav>}
     </div>
   </header>;
 }

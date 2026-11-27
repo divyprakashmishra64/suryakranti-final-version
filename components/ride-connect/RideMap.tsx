@@ -5,11 +5,14 @@ import { ArrowUpRight, CarFront, Landmark, LocateFixed, MapPinOff, TrainFront } 
 import { useMemo } from "react";
 import { BigButton } from "@/components/BigButton";
 import { Card } from "@/components/Card";
+import { DestinationActions } from "@/components/map-hub/DestinationActions";
+import { StreetDirections } from "@/components/map-hub/StreetDirections";
+import { useStreetRoute } from "@/components/map-hub/use-street-route";
 import { distanceLabel, stationName } from "@/components/map-hub/map-copy";
 import { TransitMap, type VehicleMarker } from "@/components/map-hub/TransitMap";
-import type { useMapLocation } from "@/components/map-hub/use-map-location";
+import type { useMapLocation } from "@/components/map-hub/MapLocation";
 import { useI18n } from "@/lib/i18n";
-import { lucknowPlaces, nearestStation, previewStation, type RouteLeg } from "@/lib/services/map-gateway";
+import { distanceMeters, lucknowPlaces, nearestStation, officialCorridor, previewStation, type RouteLeg } from "@/lib/services/map-gateway";
 import { busPosition, type CityBus } from "@/lib/services/ride-connect-gateway";
 
 export type RideLayer = "metro" | "road";
@@ -34,6 +37,7 @@ export function RideMap({ location, layer, setLayer, stationId, setStation, buse
     ? buses.filter(({ id }) => !trackedBus || id === trackedBus).map(({ path }) => path) : undefined,
   [layer, buses, trackedBus]);
   const deviceLocation = location.status === "device" || location.status === "lastKnown";
+  const street = useStreetRoute(location.point, selected.point, deviceLocation);
   const vehicles: VehicleMarker[] = layer === "road" ? [
     { id: "rickshaw", kind: "rickshaw", label: t("rideConnect.mitra"),
       point: { lat: nearest.point.lat - .003, lng: nearest.point.lng + .0035 } },
@@ -59,8 +63,8 @@ export function RideMap({ location, layer, setLayer, stationId, setStation, buse
     </div>
     <div className="ride-map-grid">
       <Card variant="glass" className="ride-viewport-card">
-        <TransitMap origin={location.point} stationId={stationId} legs={legs} onSelect={setStation}
-          deviceLocation={deviceLocation} landmarks={monuments} roadPaths={roadPaths} vehicles={vehicles} />
+        <TransitMap origin={location.point} stationId={stationId} legs={legs} streetPath={street.route?.points} onSelect={setStation}
+          deviceLocation={deviceLocation} accuracy={location.accuracy} landmarks={monuments} roadPaths={roadPaths} vehicles={vehicles} />
         <div className="ride-map-legend">
           <span className={layer === "road" ? "ride-map-bus-key" : "ride-map-rail-key"}>{t(layer === "road" ? "rideConnect.busRoutes" : "mapHub.redLine")}</span>
           <span className="ride-map-walk-key">{t("rideConnect.walkTo", { station: stationName(selected.station, language) })}</span>
@@ -74,13 +78,17 @@ export function RideMap({ location, layer, setLayer, stationId, setStation, buse
       <Card as="section" variant="glass" className="ride-proximity" aria-labelledby="ride-nearest-station">
         <div className="ride-proximity-hero">
           <span className="ride-gold-icon"><TrainFront size={23} aria-hidden="true" /></span>
-          <p>{t("mapHub.nearest")}</p>
-          <h3 id="ride-nearest-station">{stationName(nearest.station, language)}</h3>
+          <p>{t(selected.station.id === nearest.station.id ? "mapHub.nearest" : "mapHub.station")}</p>
+          <h3 id="ride-nearest-station">{stationName(selected.station, language)}</h3>
           <p className="ride-distance" aria-live="polite">{t(deviceLocation ? "mapHub.straight" : "mapHub.straightDemo", {
-            distance: distanceLabel(nearest.meters, language, t),
+            distance: distanceLabel(selected.meters, language, t),
           })}</p>
         </div>
         <div className="ride-proximity-content">
+          <a className="map-route-source" href={officialCorridor} target="_blank" rel="noopener noreferrer">{t("mapHub.officialRoute")}</a>
+          <DestinationActions id={selected.station.id} point={selected.point} name={selected.station.name}
+            origin={deviceLocation ? location.point : undefined} />
+          <StreetDirections {...street} />
           <BigButton variant="secondary" className="ride-location-button"
             icon={location.tracking ? <MapPinOff size={18} aria-hidden="true" /> : <LocateFixed size={18} aria-hidden="true" />}
             onClick={location.tracking ? location.stop : location.start}>
@@ -90,7 +98,7 @@ export function RideMap({ location, layer, setLayer, stationId, setStation, buse
           <div className="ride-heritage-list">
             <h4>{t("rideConnect.heritage")}</h4>
             {monuments.map((place) => <Link key={place.id} href={`/dashboard/map-hub?view=transit&place=${place.id}`}>
-              {place.name[language === "en" ? 0 : 1]} <ArrowUpRight size={15} aria-hidden="true" />
+              {place.name[language === "en" ? 0 : 1]} · {distanceLabel(distanceMeters(location.point, place.point), language, t)} <ArrowUpRight size={15} aria-hidden="true" />
             </Link>)}
           </div>
         </div>
