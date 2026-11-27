@@ -359,13 +359,14 @@ export function NotificationsPage() {
 
 export function SettingsPage() {
   const router = useRouter();
-  const { id } = useRiderSession();
+  const { id, source } = useRiderSession();
   const { t, textSize, setPreferences, voice, notifications } = useI18n();
   const [deleteStep, setDeleteStep] = useState(0);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [inputError, setInputError] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
 
   async function erase(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -404,7 +405,7 @@ export function SettingsPage() {
       </section>
       <CommuterSettings />
       <InstallActions />
-      <section className="panel stack">
+      {source !== "hosted" && <section className="panel stack">
         <h2>{t("settings.account")}</h2>
         {deleteStep === 0 ? <BigButton variant="secondary" icon={<Trash2 aria-hidden="true" />}
           onClick={() => setDeleteStep(1)}>{t("settings.delete")}</BigButton> : <div className="stack">
@@ -428,12 +429,12 @@ export function SettingsPage() {
             setDeleteStep(0); setTyped(""); setInputError(false); setFailed(false);
           }}>{t("app.cancel")}</BigButton>
         </div>}
-      </section>
+      </section>}
+      {source === "hosted" && <p className="muted">Signing out clears this account’s trip history and preferences saved by Suryakranti on this device. Pending trips on this device are cleared too.</p>}
       <BigButton href="/ending" variant="quiet" icon={<ClipboardCheck aria-hidden="true" />}>{t("home.end")}</BigButton>
-      <BigButton variant="secondary" icon={<LogOut aria-hidden="true" />} onClick={async () => {
-        await auth.logout("rider");
-        router.replace("/");
-      }}>{t("app.signOut")}</BigButton>
+      <BigButton variant="secondary" icon={<LogOut aria-hidden="true" />} onClick={() => void auth.logout("rider")
+        .then(() => window.location.replace("/"), () => setSignOutError(true))}>{t("app.signOut")}</BigButton>
+      {signOutError && <StatusMessage tone="error">{t("session.signOutError")}</StatusMessage>}
     </div>
   </Screen>;
 }
@@ -493,10 +494,10 @@ export function StationMap() {
 }
 
 export function Ending() {
-  const router = useRouter();
   const session = useRiderSession();
   const { t } = useI18n();
   const [shareStatus, setShareStatus] = useState<"copied" | "error" | null>(null);
+  const [signOutError, setSignOutError] = useState(false);
   const load = useCallback(async () => {
     const [history, balance] = await Promise.all([trips.list(session.id), rewards.getBalance(session.id)]);
     const completed = history.filter((trip) => trip.status !== "open" && Date.parse(trip.loggedAt) >= Date.parse(session.startedAt));
@@ -527,10 +528,9 @@ export function Ending() {
       </dl> : <Loading error={error} retry={refresh} />}
       <BigButton href="/home" icon={<House aria-hidden="true" />}>{t("app.goHome")}</BigButton>
       <BigButton variant="secondary" icon={<Share2 aria-hidden="true" />} onClick={() => void share()}>{t("ending.share")}</BigButton>
-      <BigButton variant="quiet" icon={<LogOut aria-hidden="true" />} onClick={async () => {
-        await auth.logout("rider");
-        router.replace("/");
-      }}>{t("app.signOut")}</BigButton>
+      <BigButton variant="quiet" icon={<LogOut aria-hidden="true" />} onClick={() => void auth.logout("rider")
+        .then(() => window.location.replace("/"), () => setSignOutError(true))}>{t("app.signOut")}</BigButton>
+      {signOutError && <StatusMessage tone="error">{t("session.signOutError")}</StatusMessage>}
       {shareStatus && <StatusMessage tone={shareStatus === "error" ? "error" : "success"}>
         {t(shareStatus === "error" ? "app.error" : "ending.linkCopied")}
       </StatusMessage>}

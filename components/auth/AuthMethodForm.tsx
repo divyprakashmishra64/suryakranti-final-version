@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useSyncExternalStore, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { BigButton } from "@/components/BigButton";
 import { StatusMessage } from "@/components/Screen";
@@ -37,7 +36,6 @@ const subscribeToHydration = () => () => {};
 
 export function AuthMethodForm({ method, role = "rider" }: { method: AuthMethod; role?: AuthRole }) {
   const { t } = useI18n();
-  const router = useRouter();
   const [recovery, setRecovery] = useState(false);
   const [visiblePassword, setVisiblePassword] = useState(false);
   const [invalidPhone, setInvalidPhone] = useState(false);
@@ -76,7 +74,7 @@ export function AuthMethodForm({ method, role = "rider" }: { method: AuthMethod;
     try {
       if (method === "apple") {
         const result = await authGateway.signInWithApple();
-        if (result === "signed-in") router.replace("/home");
+        if (result === "signed-in") window.location.replace("/home");
         if (result === "unavailable") setFeedback({ key: "auth.unavailable", tone: "info" });
         return;
       }
@@ -91,7 +89,7 @@ export function AuthMethodForm({ method, role = "rider" }: { method: AuthMethod;
       }
 
       const result = await authGateway.signIn(identifier, String(data.get("password") ?? ""), role);
-      if (result === "signed-in") router.replace(role === "reviewer" ? "/home/executor" : "/home");
+      if (result === "signed-in") window.location.replace(role === "reviewer" ? "/home/executor" : "/home");
       else setFeedback({ key: { invalid: "auth.invalidAccount", "wrong-role": "auth.wrongRole", unavailable: "auth.unavailable" }[result],
         tone: result === "unavailable" ? "info" : "error" });
     } catch {

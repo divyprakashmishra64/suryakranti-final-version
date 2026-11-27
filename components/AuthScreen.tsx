@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { Accessibility, ArrowRight, AtSign, ChevronDown, KeyRound, Play, Smartphone } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useI18n } from "@/lib/i18n";
 import { AuthMethodForm, type AuthMethod } from "./auth/AuthMethodForm";
@@ -24,17 +23,16 @@ const methods = [
 ] as const;
 const legacyMethods = [...methods, { id: "apple", Icon: KeyRound }] as const;
 
-export function AuthScreen({ expired = false, legacy = false, initialRole = "rider" }: {
-  expired?: boolean; legacy?: boolean; initialRole?: AuthRole;
+export function AuthScreen({ expired = false, legacy = false, initialRole = "rider", showcase }: {
+  expired?: boolean; legacy?: boolean; initialRole?: AuthRole; showcase: boolean;
 }) {
   const { t, authAccessibility, setPreferences } = useI18n();
-  const router = useRouter();
   const [method, setMethod] = useState<AuthMethod | "demo">("phone");
   const [role, setRole] = useState<AuthRole>(initialRole);
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState(false);
   const tabList = useRef<HTMLDivElement>(null);
-  const choices = legacy ? legacyMethods : methods;
+  const choices = (legacy ? legacyMethods : methods).filter(({ id }) => showcase || id !== "demo");
 
   async function launchDemo() {
     if (launching) return;
@@ -42,7 +40,7 @@ export function AuthScreen({ expired = false, legacy = false, initialRole = "rid
     setLaunchError(false);
     try {
       await auth.demoLogin(role);
-      router.replace(role === "reviewer" ? "/home/executor" : "/home");
+      window.location.replace(role === "reviewer" ? "/home/executor" : "/home");
     } catch {
       setLaunchError(true);
       setLaunching(false);
@@ -93,7 +91,7 @@ export function AuthScreen({ expired = false, legacy = false, initialRole = "rid
           </label>)}
         </fieldset>
         {role === "reviewer" && <p className="auth-role-note">For UPMRCL supervisors and ACVA carbon auditors</p>}
-        {legacy && role === "rider" && <details className="auth-demo">
+        {showcase && legacy && role === "rider" && <details className="auth-demo">
           <summary>{t("auth.demo")} <ChevronDown size={18} aria-hidden="true" /></summary>
           <p className="muted">{t("trip.signInIntro")}</p>
           <DemoPhoneForm />

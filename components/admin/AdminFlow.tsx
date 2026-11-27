@@ -138,7 +138,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
         await auth.logout("staff");
         setSession(null);
         announce(t("admin.signOutDone"));
-        router.replace("/admin/sign-in");
+        window.location.replace("/admin/sign-in");
       }
     } catch {
       setError(true);
@@ -190,7 +190,6 @@ export function AdminFrame({ children }: { children: ReactNode }) {
 export function AdminSignIn() {
   const { t } = useI18n();
   const { announce } = useReadAloud();
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<StaffRole>("reviewer");
@@ -205,7 +204,7 @@ export function AdminSignIn() {
       if (demoRole) await auth.demoLogin(demoRole);
       else await auth.staffSignIn(email, password, role);
       announce(t(roleKey(demoRole ?? role)));
-      router.replace("/admin");
+      window.location.replace("/admin");
     } catch {
       setError(demoRole ? "admin.error" : "admin.signInError");
       setBusy(false);

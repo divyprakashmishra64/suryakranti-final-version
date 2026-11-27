@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthScreen } from "@/components/AuthScreen";
+import { showcaseEnabled } from "@/lib/services/hosted-supabase";
 
 export const metadata: Metadata = {
   title: "Sign in | Suryakranti",
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const { role } = await searchParams;
-  return <AuthScreen initialRole={role === "executor" ? "reviewer" : "rider"} />;
+  return <AuthScreen showcase={showcaseEnabled()} initialRole={role === "executor" ? "reviewer" : "rider"} />;
 }

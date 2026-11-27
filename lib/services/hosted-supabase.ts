@@ -3,6 +3,22 @@ import { z } from "zod";
 import type { Session } from "./types";
 
 export const sessionCookie = "suryakranti-session";
+export const showcaseStaffCookie = "suryakranti-showcase-staff";
+export const sessionCookieOptions = {
+  httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/",
+} as const;
+
+export function showcaseEnabled() {
+  const mode = process.env.SURYAKRANTI_MODE;
+  if (mode) return mode === "showcase";
+  return !process.env.NEXT_PUBLIC_SUPABASE_URL && !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    && !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+}
+
+export async function hasShowcaseStaffSession() {
+  return showcaseEnabled() && (await cookies()).get(showcaseStaffCookie)?.value === "active";
+}
+
 export const supabaseUser = z.object({
   id: z.uuid(),
   app_metadata: z.object({ suryakranti_role: z.string().optional() }).optional(),
@@ -30,6 +46,7 @@ export function localIdentity(user: z.infer<typeof supabaseUser>, expiresAt: num
 }
 
 export async function hostedIdentity() {
+  if (showcaseEnabled()) return null;
   const config = supabaseConfig();
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!config || !token) return null;
@@ -42,12 +59,4 @@ export async function hostedIdentity() {
     const user = supabaseUser.parse(await response.json());
     return { config, token, user, executor: user.app_metadata?.suryakranti_role === "executor" };
   } catch { return null; }
-}
-
-export function sameOrigin(request: Request) {
-  // Next's request URL can normalize loopback to localhost. The Host header
-  // preserves the authority the browser used to access the app.
-  const url = new URL(request.url);
-  const host = request.headers.get("host") ?? url.host;
-  return request.headers.get("origin") === `${url.protocol}//${host}`;
 }

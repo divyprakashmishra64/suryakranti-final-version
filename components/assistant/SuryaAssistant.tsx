@@ -152,7 +152,10 @@ function AssistantPanel({ language, setLanguage, history, onReply, onClose }: {
       <button type="button" className="surya-close" aria-label={labels.close} onClick={onClose}><X size={21} aria-hidden="true" /></button>
     </header>
     <div className="surya-settings">
-      {configured && <label className="check-row"><input type="checkbox" disabled={locked} checked={cloud} onChange={(event) => setMode(event.currentTarget.checked ? "cloud" : "local")} /> Use Sarvam for this conversation</label>}
+      {configured && <label className="check-row"><input type="checkbox" disabled={locked} checked={cloud}
+        onChange={(event) => setMode(event.currentTarget.checked ? "cloud" : "local")} />
+        <span>Use Sarvam for this conversation<small className="surya-dialect">Questions, recent replies and voice recordings you submit will be sent to Sarvam.</small></span>
+      </label>}
       <fieldset disabled={locked} className="surya-options surya-languages">
         <legend>Reply language / भाषा</legend>
         {Object.entries(assistantLanguages).filter(([id]) => id !== "hinglish").map(([id, option]) => <label key={id}>

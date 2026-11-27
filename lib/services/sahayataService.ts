@@ -10,6 +10,6 @@ export const sahayataService = {
     return showcaseReadiness;
   },
   demoDispatches() {
-    return readSample((state) => state.sahayataDispatches ?? []);
+    return readSample((state) => (state.sahayataDispatches ?? []).filter(({ riderId }) => /^R-\d+$/.test(riderId)));
   },
 };

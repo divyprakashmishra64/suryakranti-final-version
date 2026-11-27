@@ -50,6 +50,36 @@ function toScopedSession(state: SampleState, scope?: SessionScope) {
   return state.sessions[scope ?? state.latestScope];
 }
 
+async function openShowcase(role: Role) {
+  const response = await fetch("/api/showcase-session", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }),
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new ServiceError("not_found");
+}
+
+async function endServerSession() {
+  const response = await fetch("/api/session", { method: "DELETE", signal: AbortSignal.timeout(6000) });
+  if (!response.ok) throw new Error("Sign-out could not be confirmed. Reconnect and try again.");
+}
+
+function eraseRiderData(state: SampleState, riderId: string) {
+  state.tickets = state.tickets.filter((item) => item.riderId !== riderId);
+  state.trips = state.trips.filter((item) => item.riderId !== riderId);
+  state.flags = state.flags.filter((item) => item.riderId !== riderId);
+  state.redemptions = state.redemptions.filter((item) => item.riderId !== riderId);
+  state.notifications = state.notifications.filter((item) => item.riderId !== riderId);
+  state.queue = state.queue.filter((item) => item.riderId !== riderId);
+  if (state.dashboardCheers) delete state.dashboardCheers[riderId];
+  if (state.sahayataPresets) delete state.sahayataPresets[riderId];
+  if (state.commuterProfiles) delete state.commuterProfiles[riderId];
+  if (state.carbonWallets) delete state.carbonWallets[riderId];
+  if (state.dmrvRides) state.dmrvRides = state.dmrvRides.filter((ride) => ride.riderId !== riderId);
+  if (state.sahayataDispatches) state.sahayataDispatches = state.sahayataDispatches.filter((entry) => entry.riderId !== riderId);
+}
+
+const sampleRider = (id: string) => /^R-\d+$/.test(id);
+
 // TODO(Supabase): replace the sample OTP and staff sessions with Supabase Auth.
 export const auth: AuthService = {
   requestOtp: (phone) => editSample((state, now) => {
@@ -58,60 +88,67 @@ export const auth: AuthService = {
     state.otp = { expiresAt: asIso(now + 5 * minute), resendAt: asIso(now + 30_000) };
     return state.otp;
   }),
-  verifyOtp: (phone, code) => editSample((state, now) => {
-    checkSamplePhone(phone);
-    if (!state.otp) throw new ServiceError("otp_required");
-    if (Date.parse(state.otp.expiresAt) <= now) throw new ServiceError("otp_expired");
-    if (code.trim() !== DEMO_OTP) throw new ServiceError("invalid_otp");
-    state.otp = null;
-    return startSession(state, "rider", now);
-  }),
-  staffSignIn: (email, password, role) => editSample((state, now) => {
+  verifyOtp: async (phone, code) => {
+    await openShowcase("rider");
+    return editSample((state, now) => {
+      checkSamplePhone(phone);
+      if (!state.otp) throw new ServiceError("otp_required");
+      if (Date.parse(state.otp.expiresAt) <= now) throw new ServiceError("otp_expired");
+      if (code.trim() !== DEMO_OTP) throw new ServiceError("invalid_otp");
+      state.otp = null;
+      return startSession(state, "rider", now);
+    });
+  },
+  staffSignIn: async (email, password, role) => {
     if (email.trim().toLowerCase() !== DEMO_STAFF_EMAIL || password !== DEMO_STAFF_PASSWORD) {
       throw new ServiceError("invalid_staff_credentials");
     }
-    return startSession(state, role, now);
-  }),
-  demoLogin: (role) => editSample((state, now) => startSession(state, role, now)),
+    return auth.demoLogin(role);
+  },
+  demoLogin: async (role) => {
+    await openShowcase(role);
+    return editSample((state, now) => {
+      if (state.sessions.rider?.source === "hosted") {
+        eraseRiderData(state, state.sessions.rider.id);
+        state.sessions.rider = null;
+      }
+      if (state.sessions.staff?.source === "hosted") state.sessions.staff = null;
+      return startSession(state, role, now);
+    });
+  },
   getSession: (scope) => readSample((state, now) => {
     const session = toScopedSession(state, scope);
     return statusOf(session, now) === "active" ? session : null;
   }),
   getSessionStatus: (scope) => readSample((state, now) => statusOf(toScopedSession(state, scope), now)),
   logout: async (scope) => {
-    const hosted = await editSample((state) => {
+    const { target, recorded } = await readSample((state) => {
       const target = scope ?? state.latestScope;
+      return { target, recorded: state.sessions[target] };
+    });
+    if (recorded?.source === "hosted" || target === "staff") await endServerSession();
+    await editSample((state) => {
       const current = state.sessions[target];
+      if (current?.id !== recorded?.id || current?.startedAt !== recorded?.startedAt) return;
+      if (target === "rider" && current?.source === "hosted") eraseRiderData(state, current.id);
       state.sessions[target] = null;
       if (target === "rider") state.otp = null;
-      return current?.source === "hosted";
     });
-    if (hosted) await fetch("/api/session", { method: "DELETE" }).catch(() => {});
+    window.dispatchEvent(new Event("suryakranti:session-ended"));
   },
   deleteAccount: (riderId) => editSample((state, now) => {
     const session = state.sessions.rider;
-    if (session?.id !== riderId || statusOf(session, now) !== "active") throw new ServiceError("not_found");
+    if (session?.id !== riderId || session.source === "hosted" || statusOf(session, now) !== "active") throw new ServiceError("not_found");
     state.sessions.rider = null;
     state.otp = null;
-    state.tickets = state.tickets.filter((item) => item.riderId !== riderId);
-    state.trips = state.trips.filter((item) => item.riderId !== riderId);
-    state.flags = state.flags.filter((item) => item.riderId !== riderId);
-    state.redemptions = state.redemptions.filter((item) => item.riderId !== riderId);
-    state.notifications = state.notifications.filter((item) => item.riderId !== riderId);
-    state.queue = state.queue.filter((item) => item.riderId !== riderId);
-    if (state.dashboardCheers) delete state.dashboardCheers[riderId];
-    if (state.sahayataPresets) delete state.sahayataPresets[riderId];
-    if (state.commuterProfiles) delete state.commuterProfiles[riderId];
-    if (state.carbonWallets) delete state.carbonWallets[riderId];
-    if (state.dmrvRides) state.dmrvRides = state.dmrvRides.filter((ride) => ride.riderId !== riderId);
-    if (state.sahayataDispatches) state.sahayataDispatches = state.sahayataDispatches.filter((entry) => entry.riderId !== riderId);
+    eraseRiderData(state, riderId);
   }),
 };
 
 // TODO(Supabase): replace reference-format checks with official ticket validation and per-rider uniqueness.
 export const tickets: TicketsService = {
   verify: (input) => editSample((state, now) => verifyTicket(state, now, input)),
-  list: (riderId) => readSample((state) => state.tickets.filter((ticket) => !riderId || ticket.riderId === riderId)),
+  list: (riderId) => readSample((state) => state.tickets.filter((ticket) => riderId ? ticket.riderId === riderId : sampleRider(ticket.riderId))),
 };
 
 // TODO(Supabase): move trip writes and point issuance into transactions with server time and idempotency keys.
@@ -121,12 +158,12 @@ export const trips: TripsService = {
   logManual: (input) => editSample((state, now) => logManualTrip(state, now, input)),
   list: (riderId) => editSample((state, now) => {
     expireOpenTrips(state, now, riderId);
-    return state.trips.filter((trip) => !riderId || trip.riderId === riderId)
+    return state.trips.filter((trip) => riderId ? trip.riderId === riderId : sampleRider(trip.riderId))
       .sort((a, b) => b.loggedAt.localeCompare(a.loggedAt));
   }),
   get: (id, riderId) => editSample((state, now) => {
     expireOpenTrips(state, now, riderId);
-    return state.trips.find((trip) => trip.id === id && (!riderId || trip.riderId === riderId)) ?? null;
+    return state.trips.find((trip) => trip.id === id && (riderId ? trip.riderId === riderId : sampleRider(trip.riderId))) ?? null;
   }),
   getOpen: (riderId) => editSample((state, now) => {
     expireOpenTrips(state, now, riderId);
@@ -226,14 +263,14 @@ function appendAudit(state: SampleState, now: number, input: AuditRecord) {
 
 // TODO(Supabase): use an authenticated staff-only transaction to save decisions, trip status, and audit rows.
 export const flags: FlagsService = {
-  list: () => readSample((state) => state.flags.sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
-  get: (id) => readSample((state) => state.flags.find((flag) => flag.id === id) ?? null),
+  list: () => readSample((state) => state.flags.filter((flag) => sampleRider(flag.riderId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+  get: (id) => readSample((state) => state.flags.find((flag) => flag.id === id && sampleRider(flag.riderId)) ?? null),
   setStatus: (id, status, reason, actorId) => editSample((state, now) => {
     const staff = state.sessions.staff;
-    if (staff?.id !== actorId || statusOf(staff, now) !== "active") throw new ServiceError("invalid_staff_credentials");
+    if (staff?.id !== actorId || staff.source === "hosted" || statusOf(staff, now) !== "active") throw new ServiceError("invalid_staff_credentials");
     const decisionReason = reason.trim();
     if ([...decisionReason].length < 10) throw new ServiceError("decision_reason");
-    const flag = state.flags.find((item) => item.id === id);
+    const flag = state.flags.find((item) => item.id === id && sampleRider(item.riderId));
     if (!flag) throw new ServiceError("not_found");
     if (flag.status !== "open") throw new ServiceError("flag_already_decided");
     const trip = state.trips.find((item) => item.id === flag.tripId);

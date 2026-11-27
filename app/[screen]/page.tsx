@@ -3,6 +3,7 @@ import { RiderFrame } from "@/components/AppShell";
 import { AuthScreen } from "@/components/AuthScreen";
 import { Ending, HelpPage, NotificationsPage, RedeemResult, RewardsPage, SettingsPage, StationMap } from "@/components/rider/RiderPages";
 import { Consent, EntryRecorded, ExitTicket, ManualTrip, TripHistory } from "@/components/rider/TripFlow";
+import { showcaseEnabled } from "@/lib/services/hosted-supabase";
 
 export default async function RiderPage({ params, searchParams }: {
   params: Promise<{ screen: string }>;
@@ -14,9 +15,9 @@ export default async function RiderPage({ params, searchParams }: {
     case "notice":
       return <Consent />;
     case "sign-in":
-      return <AuthScreen legacy expired={(await searchParams).expired === "1"} />;
+      return <AuthScreen showcase={showcaseEnabled()} legacy expired={(await searchParams).expired === "1"} />;
     case "session-expired":
-      return <AuthScreen expired />;
+      return <AuthScreen showcase={showcaseEnabled()} expired />;
     case "entry-recorded":
       return <EntryRecorded />;
     case "exit":

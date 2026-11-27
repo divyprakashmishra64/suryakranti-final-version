@@ -12,6 +12,7 @@ const entries = {
   "app.back": ["Back", "वापस", "लौटा"],
   "app.goHome": ["Back to home", "होम पर लौटें", "होम प लौटा"],
   "app.signOut": ["Log out", "लॉग आउट करें", "लॉग आउट करा"],
+  "session.signOutError": ["Sign-out couldn’t finish. Reconnect and try again.", "लॉग आउट पूरा नहीं हुआ। इंटरनेट से जुड़कर फिर कोशिश करें।", "लॉग आउट पूरा नाहीं भा। इंटरनेट से जुड़िके फेर कोसिस करा।"],
   "voice.read": ["Read aloud", "ज़ोर से पढ़ें", "बोल के सुनावा"],
   "voice.stop": ["Stop", "रोकें", "रोका"],
   "voice.unavailable": ["Read aloud is unavailable on this device.", "इस डिवाइस पर पढ़कर सुनाने की सुविधा उपलब्ध नहीं है।", "ई डिवाइस प पढ़ि के सुनाय क सुविधा नाहीं अहै।"],

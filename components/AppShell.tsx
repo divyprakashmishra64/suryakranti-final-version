@@ -76,13 +76,15 @@ function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/";
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [installed, setInstalled] = useState(false);
-  const [hasRider, setHasRider] = useState(false);
-  const [assistantOpen, setAssistantOpen] = useState(false);
-  const openAssistant = () => setAssistantOpen(true);
+  const [riderIdentity, setRiderIdentity] = useState<string>();
+  const [staffIdentity, setStaffIdentity] = useState<string>();
+  const [assistantOwner, setAssistantOwner] = useState<string>();
   const staff = pathname === "/home/executor" || pathname === "/admin" || pathname.startsWith("/admin/");
   const dashboard = pathname.startsWith("/dashboard/");
   const rider = !staff && (pathname === "/dashboard/discover" || riderRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`))
-    || (hasRider && pathname === "/help"));
+    || (!!riderIdentity && pathname === "/help"));
+  const assistantKey = staff ? `staff:${staffIdentity ?? "public"}` : rider ? `rider:${riderIdentity ?? "public"}` : "public";
+  const openAssistant = () => setAssistantOwner(assistantKey);
 
   useEffect(() => {
     const capture = (event: Event) => {
@@ -118,8 +120,26 @@ function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    void auth.getSession("rider").then((session) => { if (active) setHasRider(!!session); });
-    return () => { active = false; };
+    let check = 0;
+    async function update() {
+      const current = ++check;
+      const [rider, staff] = await Promise.all([auth.getSession("rider"), auth.getSession("staff")]);
+      if (!active || current !== check) return;
+      setRiderIdentity(rider ? `${rider.id}:${rider.startedAt}` : undefined);
+      setStaffIdentity(staff ? `${staff.id}:${staff.startedAt}` : undefined);
+    }
+    function ended() {
+      setAssistantOwner(undefined);
+      void update();
+    }
+    void update();
+    window.addEventListener("storage", update);
+    window.addEventListener("suryakranti:session-ended", ended);
+    return () => {
+      active = false;
+      window.removeEventListener("storage", update);
+      window.removeEventListener("suryakranti:session-ended", ended);
+    };
   }, [pathname]);
 
   return <InstallContext.Provider value={{ prompt, installed }}><MapLocationProvider key={rider ? "rider" : "public"} active={rider}>
@@ -132,7 +152,8 @@ function Shell({ children }: { children: ReactNode }) {
         href, label: t(key), icon: <Icon size={20} />, highlight: href === sahayataPath,
         match: href === "/map" ? "/dashboard/map-hub" : undefined,
       }))} />}
-      {pathname !== "/" && <SuryaAssistant pathname={pathname} floating={rider} open={assistantOpen} setOpen={setAssistantOpen} />}
+      {pathname !== "/" && <SuryaAssistant key={assistantKey} pathname={pathname} floating={rider} open={assistantOwner === assistantKey}
+        setOpen={(open) => setAssistantOwner(open ? assistantKey : undefined)} />}
       <UpdateToast />
     </div>
   </MapLocationProvider></InstallContext.Provider>;
