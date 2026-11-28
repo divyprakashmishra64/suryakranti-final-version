@@ -37,6 +37,7 @@ const subscribeToHydration = () => () => {};
 export function AuthMethodForm({ method, role = "rider" }: { method: AuthMethod; role?: AuthRole }) {
   const { t } = useI18n();
   const [recovery, setRecovery] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState<string>();
   const [visiblePassword, setVisiblePassword] = useState(false);
   const [invalidPhone, setInvalidPhone] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -48,6 +49,7 @@ export function AuthMethodForm({ method, role = "rider" }: { method: AuthMethod;
 
   function changeView(recover: boolean) {
     setRecovery(recover);
+    setRecoveryEmail(undefined);
     setVisiblePassword(false);
     setInvalidPhone(false);
     setFeedback(null);
@@ -81,10 +83,25 @@ export function AuthMethodForm({ method, role = "rider" }: { method: AuthMethod;
 
       const identifier: AuthIdentifier = phone ? { method: "phone", phone } : { method: "email", email: value };
       if (recovery) {
+        if (recoveryEmail) {
+          const code = String(data.get("recoveryCode") ?? "").trim();
+          const password = String(data.get("newPassword") ?? "");
+          if (password !== data.get("confirmPassword") || new TextEncoder().encode(password).length > 72) {
+            setFeedback({ key: "auth.passwordRequirements", tone: "error" });
+            return;
+          }
+          const result = await authGateway.resetPassword(recoveryEmail, code, password);
+          if (result === "changed" || result === "retry") setRecoveryEmail(undefined);
+          if (result === "changed") setRecovery(false);
+          setFeedback({ key: { changed: "auth.resetComplete", invalid: "auth.resetCodeInvalid", retry: "auth.tryNewCode",
+            limited: "auth.resetLimited", unavailable: "auth.resetUnavailable" }[result], tone: result === "changed" ? "success" : "error" });
+          return;
+        }
         const result = await authGateway.requestPasswordReset(identifier);
+        if (result === "requested") setRecoveryEmail(value);
         setFeedback(result === "requested"
           ? { key: "auth.resetRequested", tone: "success" }
-          : { key: "auth.resetUnavailable", tone: "info" });
+          : { key: method === "phone" ? "auth.resetUseEmail" : "auth.resetUnavailable", tone: "info" });
         return;
       }
 
@@ -99,12 +116,21 @@ export function AuthMethodForm({ method, role = "rider" }: { method: AuthMethod;
     }
   }
 
-  const actionLabel = method === "apple" ? "auth.appleContinue" : recovery ? "auth.reset" : "auth.continue";
+  const actionLabel = method === "apple" ? "auth.appleContinue" : recoveryEmail ? "auth.savePassword" : recovery ? "auth.reset" : "auth.continue";
 
   return <form className="auth-form" method="post" onSubmit={handleSubmit} aria-busy={busy}>
     {method === "apple" ? <p className="muted">{t("auth.appleHint")}</p> : <>
       {recovery && <h2>{t("auth.recovery")}</h2>}
-      <FloatingField ref={identifierRef} name="identifier" required
+      {recoveryEmail ? <>
+        <p className="muted">{t("auth.recoveryEmail", { email: recoveryEmail })}</p>
+        <FloatingField name="recoveryCode" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}"
+          maxLength={10} label={t("auth.resetCode")} />
+        <FloatingField name="newPassword" required type="password" autoComplete="new-password"
+          minLength={12} maxLength={72} label={t("auth.newPassword")} />
+        <FloatingField name="confirmPassword" required type="password" autoComplete="new-password"
+          minLength={12} maxLength={72} label={t("auth.confirmPassword")} />
+        <button type="button" className="auth-text-action" disabled={busy} onClick={() => changeView(true)}>{t("auth.tryAnotherCode")}</button>
+      </> : <FloatingField ref={identifierRef} name="identifier" required
         type={method === "phone" ? "tel" : "email"}
         inputMode={method === "phone" ? "tel" : "email"}
         autoComplete={method === "phone" ? "tel-national" : "username"}
@@ -112,7 +138,7 @@ export function AuthMethodForm({ method, role = "rider" }: { method: AuthMethod;
         prefix={method === "phone" ? "+91" : undefined}
         label={t(method === "phone" ? "trip.phoneLabel" : "auth.emailLabel")}
         aria-invalid={invalidPhone || undefined} aria-describedby={invalidPhone ? errorId : undefined}
-        onChange={() => { setInvalidPhone(false); setFeedback(null); }} />
+        onChange={() => { setInvalidPhone(false); setFeedback(null); }} />}
       {invalidPhone && <p className="auth-field-error" id={errorId} role="alert">{t("auth.phoneError")}</p>}
       {!recovery && <FloatingField name="password" required autoComplete="current-password"
         type={visiblePassword ? "text" : "password"} label={t("auth.password")}

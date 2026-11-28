@@ -92,3 +92,14 @@ Hosted trip retries check the active rider, deduplicate within the tab and use a
 Use the commands in the [README](../README.md). Against a running keyless checkout, `npm test` verifies the public security headers, manifest, service worker response, body validation, isolated staff cookie and denied hosted actions. Set `SURYAKRANTI_TEST_ORIGIN` to the local URL when using an alternate port. Use synthetic records and locally mocked providers for verification. Run any Supabase authorization or issuance tests in an authorized isolated project before deploying. This branch is a development checkpoint.
 
 The first hardening checkpoint passed ESLint with zero warnings, TypeScript, the production build, and three HTTP regression tests. Chrome verified Welcome and Auth at 390 px and four desktop sizes, including the three language options and both showcase roles. Local provider fixtures verified account role enforcement, trip body validation and signing, executor-only access and provider sign-out. The production dependency audit reported zero vulnerabilities. The full dependency audit reported seven moderate entries in the development lint toolchain arising from one `minimatch` advisory. The Next.js build reported a parent lockfile outside the repository and completed successfully.
+
+
+## V2 follow-up checkpoint · 28 November 2026
+
+The existing app and public navigation are preserved. This batch adds individual FAQ results and deep links, saved journeys and pending sync shortcuts on Home, downloadable monthly and annual impact statements, and an SMS sharing draft for a trusted contact. Riders can include a rounded location by choice. The app leaves delivery to the device’s Messages app and does not retain the recipient.
+
+Hosted email-code recovery is implemented in the existing Email sign-in tab. The app validates and rate-limits requests, asks Supabase to verify and consume the code, and changes the password server-side. It never returns a recovery token or issues a rider session from a reset. The feature stays disabled until hosted recovery email delivery is configured and approved.
+
+The Webpack production build, TypeScript, and ESLint passed. Five calculator and HTTP tests and one synthetic hosted recovery test passed. Chrome passed the 26-route matrix, eight Welcome and Auth widths, and the FAQ, impact statement control, and SMS draft checks. No browser runtime exceptions or measured overflows were reported. The production client bundle secret scan found no matches. Next.js reported the same unrelated parent lockfile warning.
+
+External acceptance is still pending for live SMTP recovery, Supabase row-level policies and cross-account tests, n8n replay prevention, the hosted rewards ledger, real operator feeds, and account erasure. Broader assistive-technology testing and the earlier Sign In performance finding remain open.

@@ -25,6 +25,7 @@ import { mappedStations } from "@/lib/services/map-gateway";
 import { WeeklySavings } from "../dashboard/WeeklySavings";
 import { MonthlyImpact } from "../dashboard/MonthlyImpact";
 import { dmrvService } from "@/lib/services/dmrvService";
+import { riderFaq } from "@/lib/services/rider-faq";
 
 function useData<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T>();
@@ -119,11 +120,13 @@ function InstallActions() {
 }
 
 async function homeData(riderId: string) {
-  const [balance, open, allowance, history, stations, commute, receipts] = await Promise.all([
+  const [balance, open, allowance, history, stations, commute, receipts, queue, savedJourneys] = await Promise.all([
     rewards.getBalance(riderId), trips.getOpen(riderId), trips.getManualAllowance(riderId),
     trips.list(riderId), config.listStations(), readSample((state) => state.commuterProfiles?.[riderId]), dmrvService.list(riderId),
+    trips.getQueue(riderId), readSample((state) => state.savedJourneys?.[riderId] ?? []),
   ]);
-  return { balance, open, allowance, history: history.filter((trip) => trip.status !== "open").slice(0, 3), stations, commute, receipts, fetchedAt: Date.now() };
+  const pending = queue.length + receipts.filter(({ receipt }) => !receipt).length;
+  return { balance, open, allowance, history: history.filter((trip) => trip.status !== "open").slice(0, 3), stations, commute, receipts, pending, savedJourneys, fetchedAt: Date.now() };
 }
 
 export function RiderHome() {
@@ -188,6 +191,7 @@ export function RiderHome() {
           </section>
           <section className="panel stack home-plan">
             <h2>{t("home.plan")}</h2>
+            {data.pending > 0 && <p role="status"><strong>{t("home.pendingSync", { count: data.pending })}</strong> · <BigButton href="/offline" variant="quiet">{t("offline.title")}</BigButton></p>}
             <div className="button-row">
               <BigButton variant="secondary" href="/map" icon={<MapPin aria-hidden="true" />}>{t("mapHub.entry")}</BigButton>
               <BigButton variant="secondary" href="/dashboard/ride-connect" icon={<CarFront aria-hidden="true" />}>{t("rideConnect.title")}</BigButton>
@@ -198,6 +202,11 @@ export function RiderHome() {
                 </BigButton>;
               })}
             </div>
+            <details><summary>{t("home.savedJourneys")}</summary>
+              {data.savedJourneys.length ? <ul className="native-list">{data.savedJourneys.slice(0, 4).map(({ path, label }) =>
+                <li key={path}><BigButton href={path.startsWith("/map?") ? path : "/map"} variant="quiet">{label}</BigButton></li>)}</ul>
+                : <p>{t("home.noSavedJourneys")}</p>}
+            </details>
           </section>
           <section className="panel stack home-plan">
             <h2>EV Charging &amp; Battery Swapping</h2>
@@ -445,18 +454,26 @@ export function SettingsPage() {
   </Screen>;
 }
 
-const faq = [
-  ["help.scan", "help.scanAnswer", ScanLine],
-  ["help.points", "help.pointsAnswer", Coins],
-  ["help.manual", "help.manualAnswer", Hand],
-  ["help.hold", "help.holdAnswer", FileQuestion],
-] as const;
+const faqIcons = { scan: ScanLine, points: Coins, manual: Hand, hold: FileQuestion };
 
 export function HelpPage() {
   const { t } = useI18n();
   const [question, setQuestion] = useState("");
   const value = question.trim().toLocaleLowerCase();
-  const answers = faq.filter(([title, answer]) => !value || `${t(title)} ${t(answer)}`.toLocaleLowerCase().includes(value));
+  const answers = riderFaq.filter(({ question, answer, terms }) => !value || `${t(question)} ${t(answer)} ${terms.join(" ")}`.toLocaleLowerCase().includes(value));
+  useEffect(() => {
+    function expandLinkedAnswer() {
+      const linked = riderFaq.find(({ id }) => window.location.hash === `#faq-${id}`);
+      const details = linked && document.getElementById(`faq-${linked.id}`);
+      if (details instanceof HTMLDetailsElement) {
+        details.open = true;
+        details.scrollIntoView({ block: "start" });
+      }
+    }
+    expandLinkedAnswer();
+    window.addEventListener("hashchange", expandLinkedAnswer);
+    return () => window.removeEventListener("hashchange", expandLinkedAnswer);
+  }, []);
   return <Screen title={t("help.title")}>
     <div className="civic-settings">
       <section className="panel stack">
@@ -464,9 +481,12 @@ export function HelpPage() {
         <label className="field">{t("help.search")}<input type="search" maxLength={80} value={question}
           onChange={(event) => setQuestion(event.currentTarget.value)} /></label>
         {value && <p role="status">{t("search.matches", { count: answers.length })}</p>}
-        {answers.map(([question, answer, Icon]) => <details className="faq station-row" key={question}>
-          <summary><Icon size={20} aria-hidden="true" />{t(question)}</summary><p>{t(answer)}</p>
-        </details>)}
+        {answers.map(({ id, question, answer }) => {
+          const Icon = faqIcons[id];
+          return <details id={`faq-${id}`} className="faq station-row" key={id}>
+            <summary><Icon size={20} aria-hidden="true" />{t(question)}</summary><p>{t(answer)}</p>
+          </details>;
+        })}
       </section>
       <SafetyContacts />
       <CivicTrust />

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/showcase-http.test.mjs"
+    "test": "node --test tests/carbon-methodology.test.mjs tests/showcase-http.test.mjs",
+    "test:recovery": "node --test tests/recovery-http.test.mjs"
   },
   "engines": {
     "node": ">=20.9.0"

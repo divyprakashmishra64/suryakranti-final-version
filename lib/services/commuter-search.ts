@@ -1,9 +1,10 @@
 import type { Language } from "../i18n";
 import { lucknowPlaces, mappedStations } from "./map-gateway";
+import { riderFaq } from "./rider-faq";
 
 export type SearchCategory = "stations" | "places" | "energy" | "services";
 type Names = readonly [english: string, hindi: string, awadhi?: string];
-type SearchItem = { id: string; category: SearchCategory; names: Names; href: string; terms: readonly string[] };
+type SearchItem = { id: string; category: SearchCategory; names: Names; href: string; terms: readonly string[]; label?: string };
 export type TravelShortcuts = { recent: string[]; saved: string[] };
 
 const stations: SearchItem[] = mappedStations.map(({ station }) => ({
@@ -34,7 +35,11 @@ function normalize(value: string) {
   return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
 }
 
-const catalogue = [...stations, ...places, ...services];
+const faq: SearchItem[] = riderFaq.map((entry) => ({
+  id: `faq-${entry.id}`, category: "services", label: entry.question, names: [entry.terms[0], entry.terms[3]],
+  href: `/help#faq-${entry.id}`, terms: entry.terms,
+}));
+const catalogue = [...stations, ...places, ...services, ...faq];
 const index = catalogue.map((item) => {
   const alternatives = [...item.names, ...item.terms].filter((text): text is string => Boolean(text)).map(normalize);
   return { item, alternatives, words: [...new Set(alternatives.flatMap((text) => text.split(" ")))] };

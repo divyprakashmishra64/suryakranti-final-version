@@ -16,6 +16,7 @@ import { distanceMeters, lucknowPlaces, mappedStations, nearestStation, official
 import { liftLabels } from "@/lib/services/network-readiness";
 import { estimateRide } from "@/lib/services/ride-estimator";
 import { useStationReadiness } from "./use-station-readiness";
+import { FamilyJourneyShare } from "./FamilyJourneyShare";
 import { sahayataStations } from "@/lib/services/sahayata-gateway";
 import { editSample, readSample } from "@/lib/services/store";
 import { energyAssumptions, gridFactors } from "@/lib/services/carbon-methodology";
@@ -194,6 +195,7 @@ export function JourneyMap({ initialStation, initialOrigin, initialPlace, initia
             <BigButton variant="quiet" onClick={() => void share()} icon={<Share2 size={18} aria-hidden="true" />}>Share journey</BigButton>
           </div>
           {notice && <p role="status">{notice}</p>}
+          <FamilyJourneyShare key={path} path={path} journey={label} location={location.status === "device" && location.tracking ? location.point : undefined} />
           {saved.length > 0 && <details><summary>Saved journeys</summary><ul className="native-list">{saved.map((entry) =>
             <li key={entry.path}><BigButton href={entry.path.startsWith("/map?") ? entry.path : "/map"} variant="quiet">{entry.label}</BigButton></li>)}</ul></details>}
           <details><summary>Set a departure reminder</summary><form className="stack-tight" onSubmit={downloadReminder}>

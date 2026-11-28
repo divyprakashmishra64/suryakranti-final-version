@@ -49,7 +49,7 @@ export function CommuterSearch() {
         return <section key={category}><h3>{t(`search.${category}`)}</h3><ul>
           {group.map((item) => {
             const saved = stored.saved.includes(item.id);
-            const name = searchName(item, language);
+            const name = item.label ? t(item.label) : searchName(item, language);
             return <li key={item.id}>
               <Link href={item.href} onClick={() => remember(item.id)}>{name}<ArrowUpRight size={16} aria-hidden="true" /></Link>
               <button type="button" className="button button-quiet search-bookmark" aria-pressed={saved}
@@ -72,7 +72,7 @@ export function CommuterSearch() {
         {(["saved", "recent"] as const).map((kind) => stored[kind].length > 0 && <div key={kind} className="stack-tight">
           <h3>{t(`search.${kind}`)}</h3>
           <ul className="commuter-search-suggestions">{shortcutItems(stored[kind]).map((item) => <li key={item.id}>
-            <Link className="button button-quiet" href={item.href} onClick={() => remember(item.id)}>{searchName(item, language)}</Link>
+            <Link className="button button-quiet" href={item.href} onClick={() => remember(item.id)}>{item.label ? t(item.label) : searchName(item, language)}</Link>
           </li>)}</ul>
           {kind === "recent" && <button type="button" className="button button-quiet" onClick={() => void update((previous) => ({ ...previous, recent: [] }))}>{t("search.clear")}</button>}
         </div>)}

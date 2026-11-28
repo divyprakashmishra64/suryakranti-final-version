@@ -195,6 +195,12 @@ try {
   await press("keyDown", "ArrowDown");
   await press("keyUp", "ArrowDown");
   assert.equal(await evaluate("document.activeElement.closest('.commuter-search-results') !== null"), true);
+  await change("#commuter-search-input", "held for review");
+  await waitFor(element(".commuter-search-results a[href='/help#faq-hold']"), "FAQ search result");
+  await click(".commuter-search-results a[href='/help#faq-hold']");
+  await locationReady("/help", `${element("#faq-hold")}?.open`);
+  await go("/home", element("#commuter-search-input"));
+  await waitFor(`${element(".home-bento")}?.textContent.includes('Download monthly and annual impact statement')`);
   await change("#commuter-search-input", "हज़रतगंज");
   await waitFor(`${element(".commuter-search-results a[href='/map?station=hazratganj']")}`, "Hindi station search");
   await click(".commuter-search-results a[href='/map?station=hazratganj']");
@@ -203,6 +209,13 @@ try {
   phase = "planner, street routing and wallet handoff";
   await change(".journey-controls section:first-child > label:nth-of-type(3) select", "rumi-darwaza");
   await waitFor(`${element(".street-directions")}?.textContent.includes('Haider Road')`);
+  await evaluate("[...document.querySelectorAll('summary')].find((node) => node.textContent.includes('someone you trust')).click()");
+  await change(".journey-controls input[type=tel]", "+919000000000");
+  await button("Prepare message");
+  await waitFor(element(".journey-controls a[href^='sms:']"), "Family SMS draft prepares a link");
+  const sms = await evaluate(`${element(".journey-controls a[href^='sms:']")}.getAttribute('href')`);
+  assert.match(sms, /^sms:\+919000000000\?body=/);
+  assert.doesNotMatch(decodeURIComponent(sms), /Approximate location/);
   const fareUrl = new URL(await evaluate(`${element(".journey-controls a[href*=fare]")}.href`));
   assert.ok(Number(fareUrl.searchParams.get("fare")) > 0);
   await click(".journey-controls a[href*=fare]");

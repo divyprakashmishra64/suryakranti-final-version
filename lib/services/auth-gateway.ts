@@ -13,6 +13,7 @@ interface AuthGateway {
   signIn(identifier: AuthIdentifier, password: string, role: AuthRole): Promise<"signed-in" | "invalid" | "wrong-role" | Unavailable>;
   signInWithApple(): Promise<"signed-in" | "redirecting" | Unavailable>;
   requestPasswordReset(identifier: AuthIdentifier): Promise<"requested" | Unavailable>;
+  resetPassword(email: string, code: string, password: string): Promise<"changed" | "invalid" | "retry" | "limited" | Unavailable>;
 }
 
 async function unavailable(): Promise<Unavailable> {
@@ -38,5 +39,26 @@ export const authGateway: AuthGateway = {
     return "signed-in";
   },
   signInWithApple: unavailable,
-  requestPasswordReset: unavailable,
+  async requestPasswordReset(identifier) {
+    if (identifier.method !== "email") return "unavailable";
+    const response = await fetch("/api/session/recovery", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: identifier.email }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.status === 503) return "unavailable";
+    if (!response.ok) throw new Error("Recovery request failed");
+    return "requested";
+  },
+  async resetPassword(email, code, password) {
+    const response = await fetch("/api/session/recovery", {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code, password }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (response.ok) return "changed";
+    if (response.status === 401) return "invalid";
+    if (response.status === 422) return "retry";
+    if (response.status === 429) return "limited";
+    if (response.status === 503) return "unavailable";
+    throw new Error("Password reset failed");
+  },
 };

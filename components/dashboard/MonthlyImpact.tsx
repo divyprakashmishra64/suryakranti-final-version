@@ -9,6 +9,7 @@ import { metroLeg } from "@/lib/services/journey";
 import { editSample, readSample } from "@/lib/services/store";
 import type { DmrvRecord } from "@/lib/services/dmrv-contract";
 import type { Station } from "@/lib/services";
+import { gridFactors, methodologyVersion } from "@/lib/services/carbon-methodology";
 
 const monthKey = new Intl.DateTimeFormat("en-IN", { year: "numeric", month: "numeric", timeZone: "Asia/Kolkata" });
 const yearKey = new Intl.DateTimeFormat("en-IN", { year: "numeric", timeZone: "Asia/Kolkata" });
@@ -31,6 +32,26 @@ export function MonthlyImpact({ receipts, timestamp, commute }: {
   const commuteKm = commute ? metroLeg(commute.home, commute.work).km : 0;
   const fare = new Intl.NumberFormat(localeFor(language), { style: "currency", currency: "INR", maximumFractionDigits: 0 });
   const num = new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 1 });
+
+  function downloadStatement() {
+    const period = (entries: DmrvRecord[]) => ({
+      acceptedReceipts: entries.length, estimatedKgCO2Avoided: Number(total(entries).toFixed(3)),
+      sourceCounts: { showcase: entries.filter(({ source }) => source === "showcase").length,
+        hosted: entries.filter(({ source }) => source === "hosted").length },
+    });
+    const report = {
+      generatedAt: new Date().toISOString(), timeZone: "Asia/Kolkata", methodologyVersion, gridAssumptionsKgPerKwh: gridFactors,
+      month: { period: monthKey.format(now), ...period(monthly), estimatedMetroSpendINR: tripSpend },
+      year: { period: yearKey.format(now), ...period(annual) },
+      limitations: "This report summarizes accepted receipts on this device. It contains estimates and does not certify carbon credits. Feeder costs and rides without receipts are excluded.",
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "suryakranti-impact-statement.json";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   useEffect(() => {
     let active = true;
@@ -60,6 +81,7 @@ export function MonthlyImpact({ receipts, timestamp, commute }: {
       {commuteKm > 0 && <div><dt>Estimated daily return fare</dt><dd>{fare.format(estimateRide(commuteKm, "metro").rupees * 2)}</dd></div>}
     </dl>
     <p className="muted">Based on accepted receipts on this device and the journey fare model. Feeder costs and rides without a receipt are excluded.</p>
+    <BigButton variant="secondary" onClick={downloadStatement}>Download monthly and annual impact statement</BigButton>
     <details><summary>Set a monthly sustainability goal</summary>
       <form className="stack-tight" onSubmit={(event) => void save(event)}>
         <label className="field">Monthly target in kg of estimated CO₂ avoided
