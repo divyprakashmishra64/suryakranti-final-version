@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { walletUpiGateway, type WalletState } from "@/lib/services/wallet-upi-gateway";
 
-export function useWallet(riderId: string) {
+export function useWallet(riderId: string, enabled = true) {
   const [wallet, setWallet] = useState<WalletState>();
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     void walletUpiGateway.load(riderId).then((value) => {
       if (active) setWallet(value);
@@ -15,7 +16,7 @@ export function useWallet(riderId: string) {
       if (active) setFailed(true);
     });
     return () => { active = false; };
-  }, [riderId, version]);
+  }, [enabled, riderId, version]);
 
   function retry() {
     setFailed(false);

@@ -14,7 +14,7 @@ import { dmrvService } from "@/lib/services/dmrvService";
 const empty = { cardLastFour: "", home: "", work: "" };
 
 export function CommuterSettings() {
-  const { id, expiresAt } = useRiderSession();
+  const { id, expiresAt, source } = useRiderSession();
   const { language, contrast, voiceSpeed, routingConsent, setPreferences } = useI18n();
   const [profile, setProfile] = useState<typeof empty>();
   const [status, setStatus] = useState("");
@@ -117,9 +117,9 @@ export function CommuterSettings() {
         <BigButton variant="secondary" disabled={working} onClick={() => void act(async () => {
           if (!navigator.onLine) return "You’re offline. Queued records are kept on this device.";
           await trips.syncQueue(id);
-          await dmrvService.sync(id);
-          await walletUpiGateway.sync(id);
-          return "Metro and wallet queues checked.";
+          const pending = await dmrvService.sync(id, true);
+          if (source !== "hosted") await walletUpiGateway.sync(id);
+          return pending ? `${pending} ${pending === 1 ? "trip is" : "trips are"} still pending verification.` : "Metro and wallet queues checked.";
         })}>Sync now</BigButton>
         <BigButton variant="secondary" disabled={working} onClick={() => void act(async () => {
           if (!navigator.onLine) return "Connect to the internet to check for updates.";

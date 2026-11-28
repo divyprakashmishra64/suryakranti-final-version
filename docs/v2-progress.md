@@ -46,6 +46,46 @@ The repository includes adapters and contracts for Supabase, n8n, Sarvam and ene
 
 Pipeline order after the first fixes is trip and wallet reliability, commuter search and planning, inclusive travel, carbon and rewards, discovery and EV, privacy and help, then responsive, offline and security regression testing. External validation remains pending where provider access is unavailable.
 
+## Phase 3 · Device trip queue
+
+Hosted trip retries check the active rider, deduplicate within the tab and use a browser lock across tabs where supported. The queue allows up to 20 pending records. Automatic submissions pause after five attempts with increasing delays. Settings can start a manual retry, and a rejected ticket can be corrected and submitted again. Legacy gate and manual award flows remain available in the keyless showcase. Hosted operations require the verifier route. The browser queue does not enforce server-wide replay prevention or wallet transactions. The receiving database must still enforce those rules atomically.
+
+## Commuter experience
+
+- **Home and station directory.** Bundled search covers Red Line stops, destinations, charger listings and rider services. It supports native Hindi and Awadhi names, Roman spellings, and one-character typos. Saved and recent destinations are device-local. The station directory lists all 21 operational stops and labels facilities with unavailable evidence as unknown. Home shows modeled spend and monthly and annual avoided emissions from accepted receipts on this device. The sustainability goal stays on the device.
+- **Door-to-door planner.** Compare estimated walking, cycle and EV rickshaw connections to the Red Line. The planner shows intermediate stations, time, spending and emissions assumptions. Plans can be saved, shared, or exported as a departure reminder. The preview makes no step-free guarantee. BHIM UPI previews remain non-payable.
+- **Map and discovery.** A fresh visit asks for an intentional GPS action. Approximate starting coordinates require separate consent before being included in Google Maps or Mappls links. OSRM sharing resets at sign-in boundaries. The Mappls layer omits the app’s device marker and personal route geometry. Discover offers local bookmarks, place sharing and two day-trip lists. Station and EV information shows a source and timestamp where available.
+- **Accessible travel.** Practice passes have device-local history and cancellation. Handicare opens the dialler. Calls or confirmed requests remain the responsibility of the rider and the service provider. Sharing a practice pass opens the browser’s share sheet. It does not start a live location feed.
+- **Help and public credibility.** The Help page includes searchable FAQs, sources, verified public contact numbers and reference numbers for unsent feedback drafts. Drafts are limited to the browser tab. The app has no live support inbox, remote dispatch or family tracking service.
+- **Branding.** The SVG emblem, Urdu caption, icon files and existing artwork remain temporary. `lib/branding.ts` centralizes future approved assets and allows an optional social preview on a configured HTTPS origin.
+
+## Data and methodology sources
+
+| Source | Use and boundary |
+| --- | --- |
+| [UPMRC Annual Report 2024–25](https://portal.upmetrorail.com/documents/374/UPMRC_Annual_Report_2024-25_English.pdf) | Corridor and published assistance information. Live lift or gate information needs a time-stamped operator feed. |
+| [OpenStreetMap relation 8299495](https://www.openstreetmap.org/relation/8299495), [OSRM](https://project-osrm.org/) | Rail alignment and route estimates. Bundled routes cover the configured central origin and destinations. Street tiles need a connection. |
+| [UNFCCC ACM0016 v6.1](https://cdm.unfccc.int/methodologies/DB/843N43AMQABLW2JVKINQ91F50B9UNC), [TOOL18 v01.0](https://cdm.unfccc.int/Reference/catalogue/document?doc_id=000003602) | The public calculator uses a simplified, per-passenger estimate inspired by these project methodologies. Modal mix, occupancy proxies, energy and leakage inputs are illustrative. |
+| [CEA grid database](https://cea.nic.in/cdm-co2-baseline-view?lang=en&mappingId=234), [BEE detailed compliance procedure](https://beeindia.gov.in/sites/default/files/Detailed_Procedure_for_Compliance_Mechnisum_Under_CCTS.pdf) | Source references for applicable electricity factors. This build uses versioned project assumptions of 0.675 and 0.727 kg CO₂/kWh. Both need an applicable period, evidence and an independent check before use in credited results. |
+| [Ministry of Home Affairs ERSS](https://www.mha.gov.in/emergency-response-support-system-erss) | Public emergency number 112. The app opens the dialler. |
+
+## Hosted launch gates
+
+| Area | Evidence required |
+| --- | --- |
+| Supabase access rules | An authorized test project and its current schema, grants, role provisioning, RLS and restore procedure. Verify anonymous and two-account isolation for each read and write before allowing hosted records. |
+| Real trip and wallet service | An approved ticket evidence feed and verifier, authoritative ledgers and atomic uniqueness per ticket and redemption, persisted idempotency and audit rows, and concurrent replay tests. |
+| Account recovery and deletion | Approved callback origins, confirmed account recovery delivery and revocation, auditable erasure and retention rules across Supabase and downstream data processors. |
+| Operators and personal sharing | Real Metro, energy and station assistance agreements, revocable time-limited sharing, verified provider acknowledgements, and privacy impact review. |
+| Public launch | Approved deployment target, durable rate limits, security assessment, and manual assistive-technology checks alongside automated browser regression. |
+
+## V2 checkpoint verification · 28 November 2026
+
+- ESLint with zero warnings, standalone TypeScript, the Webpack production build and all three HTTP regression tests passed. The default Windows Turbopack worker exited before it could connect. The Webpack build used a command-line option and completed with the existing warning about an unrelated parent lockfile.
+- Chrome exercised 26 routes at 390 px and Welcome and Auth at 320, 360, 390, 430, 768, 1024, 1366 and 1440 px. Both demo roles, the three language controls, read aloud, multilingual search, route planning, mocked street tiles and directions, GPS, Discover, accepted and held trips, the non-payable UPI checkout, Sahayata cancellation, Surya Sahayak, offline shell, manual sync, update check, sign-out and session recovery passed. No page exceptions or horizontal overflow were detected by the smoke test.
+- A local fixture verified the hosted password exchange, denied mismatched roles and demo admin sessions, signed ticket submissions, executor-only summaries and provider sign-out. These checks used synthetic data. Live database policies and settlement remain launch gates.
+- The development lint advisory was resolved through a compatible lockfile update. The follow-up dependency audit found zero advisories. Gitleaks reported zero matches in history and the production client bundle. The service worker and Next.js configuration match the baseline.
+
 ## Verification and deployment
 
 Use the commands in the [README](../README.md). Against a running keyless checkout, `npm test` verifies the public security headers, manifest, service worker response, body validation, isolated staff cookie and denied hosted actions. Set `SURYAKRANTI_TEST_ORIGIN` to the local URL when using an alternate port. Use synthetic records and locally mocked providers for verification. Run any Supabase authorization or issuance tests in an authorized isolated project before deploying. This branch is a development checkpoint.

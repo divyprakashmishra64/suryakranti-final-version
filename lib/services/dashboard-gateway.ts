@@ -24,6 +24,8 @@ export type PlantingDrive = {
 
 export type DashboardData = {
   isSample: boolean;
+  canParticipate: boolean;
+  participating: boolean;
   impact: {
     streakDays: number;
     savedKg: number;
@@ -37,6 +39,7 @@ export type DashboardData = {
 interface DashboardGateway {
   load(riderId: string): Promise<DashboardData>;
   setCheer(riderId: string, memberId: string, cheered: boolean): Promise<void>;
+  setParticipation(riderId: string, participating: boolean): Promise<DashboardData>;
 }
 
 const peers: Peer[] = [
@@ -64,19 +67,42 @@ const drives: PlantingDrive[] = [
 // Keep the sample store behind the same interface a future authenticated API can implement.
 export const dashboardGateway: DashboardGateway = {
   async load(riderId) {
-    const [openTrip, cheers] = await Promise.all([
+    const [openTrip, preferences] = await Promise.all([
       trips.getOpen(riderId),
-      readSample((state) => new Set(state.dashboardCheers?.[riderId])),
+      readSample((state, now) => {
+        const rider = state.sessions.rider;
+        if (rider?.id !== riderId || Date.parse(rider.expiresAt) <= now) throw new Error("Rider session expired");
+        const canParticipate = rider.source !== "hosted";
+        return {
+          canParticipate,
+          participating: canParticipate && state.dashboardLeaderboardOptIn?.[riderId] === true,
+          cheers: new Set(state.dashboardCheers?.[riderId]),
+        };
+      }),
     ]);
+    const { canParticipate, participating, cheers } = preferences;
+    const members: LeaderboardMember[] = peers.map((peer) => ({ ...peer, cheered: cheers.has(peer.id) }));
+    if (participating) members.push({ id: riderId, relationship: "self", credits: 310 });
     return {
       isSample: true,
+      canParticipate,
+      participating,
       impact: { streakDays: 7, savedKg: weeklySavingsTotal, activeTrips: openTrip ? 1 : 0, treeEquivalent: 0.7 },
-      members: [
-        ...peers.map((peer) => ({ ...peer, cheered: cheers.has(peer.id) })),
-        { id: riderId, relationship: "self", credits: 310 },
-      ],
+      members,
       drives: [...drives],
     };
+  },
+  async setParticipation(riderId, participating) {
+    await editSample((state, now) => {
+      const rider = state.sessions.rider;
+      if (rider?.id !== riderId || rider.source === "hosted" || Date.parse(rider.expiresAt) <= now) {
+        throw new Error("Showcase participation is unavailable");
+      }
+      const preferences = state.dashboardLeaderboardOptIn ??= {};
+      if (participating) preferences[riderId] = true;
+      else delete preferences[riderId];
+    });
+    return dashboardGateway.load(riderId);
   },
   setCheer(riderId, memberId, cheered) {
     return editSample((state, now) => {

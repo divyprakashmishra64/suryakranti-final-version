@@ -69,11 +69,16 @@ export type SampleState = {
   notifications: (Notification & { riderId: string })[];
   queue: QueuedTripAction[];
   dashboardCheers?: Record<string, string[]>;
+  dashboardLeaderboardOptIn?: Record<string, boolean>;
   sahayataPresets?: Record<string, SahayataPreset>;
   carbonWallets?: Record<string, WalletState>;
   commuterProfiles?: Record<string, { cardLastFour: string; home: string; work: string }>;
+  travelShortcuts?: Record<string, import("./commuter-search").TravelShortcuts>;
+  savedJourneys?: Record<string, { path: string; label: string }[]>;
+  sustainabilityGoals?: Record<string, number>;
   dmrvRides?: DmrvRecord[];
   sahayataDispatches?: { id: string; stationId: string; arrival: string; riderId: string }[];
+  sahayataRequests?: Record<string, import("./sahayata-gateway").SahayataRequest[]>;
 };
 
 const minute = 60_000;

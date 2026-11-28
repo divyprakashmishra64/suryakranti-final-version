@@ -67,7 +67,7 @@ export function AuthPreview() {
         <label className="field">Metro leg · {km} km <input type="range" min="2" max="21" value={km}
           onChange={(event) => setKm(event.currentTarget.valueAsNumber)} /></label>
         <p>Includes a 1.5 km EV feeder ride. Net CO₂ abated is baseline emissions minus trip emissions and leakage.</p>
-        <p className="institution-source">UNFCCC ACM0016-style estimate · CEA grid factor {gridFactors.ceaV22} kg CO₂/kWh</p>
+        <p className="institution-source">ACM0016-style estimate · project grid assumption {gridFactors.projectDefault} kg CO₂/kWh</p>
         <dl className="institution-metrics">
           <div><dt>Baseline</dt><dd>{carbon.baselineKg.toFixed(2)} kg</dd></div>
           <div><dt>Trip + leakage</dt><dd>{(carbon.projectKg + carbon.leakageKg).toFixed(2)} kg</dd></div>

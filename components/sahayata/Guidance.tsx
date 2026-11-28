@@ -4,24 +4,35 @@ import { ArrowRight, MessageSquareText, Square, TrainFront, Volume2 } from "luci
 import { useRef, useState, type FormEvent } from "react";
 import { BigButton } from "@/components/BigButton";
 import { Card } from "@/components/Card";
+import { useStationReadiness } from "@/components/map/use-station-readiness";
 import { stationName } from "@/components/map-hub/map-copy";
 import { useSpokenText } from "@/components/ReadAloud";
 import { StatusMessage } from "@/components/Screen";
-import { useI18n } from "@/lib/i18n";
+import { formatDate, useI18n } from "@/lib/i18n";
+import { liftLabels } from "@/lib/services/network-readiness";
 import { nextSahayataStation, sahayataGateway, stationPreview, type TravelerProfile } from "@/lib/services/sahayata-gateway";
 import type { Station } from "@/lib/services/types";
 import { FacilityStatus } from "./DigitalPass";
 import { PreviewDialog } from "./PreviewDialog";
 
 function MobilityGuidance({ stationId }: { stationId: string }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const snapshot = useStationReadiness();
+  const reported = snapshot.source === "operator" ? snapshot.stations.find(({ station_id }) => station_id === stationId) : undefined;
   const { lift, stairLift } = stationPreview(stationId);
-  return <dl className="sahayata-facilities">
+  return <>
+    <p className="muted">{t(reported?.observed_at ? "directory.reported" : "sahayata.practiceFacilities", {
+      date: reported?.observed_at ? formatDate(reported.observed_at, language, true) : "",
+    })}</p>
+    <dl className="sahayata-facilities">
     {([["lift", lift], ["stairLift", stairLift], ["ramp", "available"], ["berth", "available"]] as const)
       .map(([field, status]) => <div key={field}>
-        <dt>{t(`sahayata.${field}`)}</dt><dd><FacilityStatus status={status} /></dd>
+        <dt>{t(`sahayata.${field}`)}</dt><dd>{reported
+          ? field === "lift" && reported.observed_at && reported.lift_status !== "unknown" ? liftLabels[reported.lift_status] : t("directory.unknown")
+          : <FacilityStatus status={status} />}</dd>
       </div>)}
-  </dl>;
+    </dl>
+  </>;
 }
 
 function VisionGuidance({ station }: { station: Station }) {

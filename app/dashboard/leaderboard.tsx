@@ -17,7 +17,7 @@ import "./leaderboard.css";
 export default function LeaderboardScreen() {
   const { id, name } = useRiderSession();
   const { t } = useI18n();
-  const { data, failed, retry, setCheer } = useDashboard(id);
+  const { data, failed, retry, setCheer, setParticipation } = useDashboard(id);
 
   if (!data) return <Screen title={t("dashboard.title")}>
     {failed ? <div className="stack">
@@ -43,7 +43,8 @@ export default function LeaderboardScreen() {
         <WeeklySavings />
       </div>
       <div className="dashboard-community">
-        <FriendsLeaderboard members={data.members} riderName={name} setCheer={setCheer} />
+        <FriendsLeaderboard members={data.members} participating={data.participating} setCheer={setCheer}
+          setParticipation={data.canParticipate ? setParticipation : undefined} />
         <PlantingDrives drives={data.drives} />
       </div>
     </div>

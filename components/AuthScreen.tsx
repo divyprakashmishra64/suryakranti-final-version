@@ -14,6 +14,7 @@ import { AuthPreview } from "./auth/AuthPreview";
 import { BigButton } from "./BigButton";
 import { auth } from "@/lib/services";
 import type { AuthRole } from "@/lib/services/auth-gateway";
+import { brand } from "@/lib/branding";
 import "./auth/auth-screen.css";
 
 const methods = [
@@ -66,7 +67,7 @@ export function AuthScreen({ expired = false, legacy = false, initialRole = "rid
     <div className="auth-layout">
       <div className="auth-context">
         <figure className="auth-heritage">
-          <Image src="/heritage/rumi-darwaza.webp" alt="Rumi Darwaza’s full sandstone gateway, dome and flanking minarets"
+          <Image src={brand.authPhoto} alt="Rumi Darwaza’s full sandstone gateway, dome and flanking minarets"
             width={1536} height={1024} sizes="(min-width: 900px) min(52vw, 680px), 100vw" preload />
           <figcaption>
             <strong>{t("auth.landmark")}</strong>

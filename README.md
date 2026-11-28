@@ -16,17 +16,19 @@ Open [http://localhost:3000](http://localhost:3000). Select a language and conti
 | Screen | Route | What to try |
 | --- | --- | --- |
 | Sign-in and network preview | `/auth` | Preview station readiness, model a Metro + feeder trip, or inspect Sahayata before signing in. |
-| Commuter Home | `/home` | See a seven-day savings chart, Green Points and your latest trip receipts. |
-| Journey planner | `/map` | Choose boarding and exit stations, add an EV feeder, and preview the fare in BHIM UPI. |
+| Commuter Home | `/home` | Search Lucknow in three languages, save places, and see recent receipts, estimated travel spend and personal carbon goals. |
+| Journey planner | `/map` | Compare a walk, bicycle or EV rickshaw connection. Save the journey, download a reminder, or open the fare in BHIM UPI. |
+| Station directory | `/station-map` | Browse all 21 Red Line stops. Check recorded facilities and start a route from the station list. |
 | Trip logger | `/scan` | Fill a showcase trip, submit it, and see the MRV reference. Use `SK-REVIEW-001` to see a held receipt. |
 | Executor workspace | `/home/executor` | Open Governance & ACVA Audit to see batch progress, held trips and local wheelchair or escort requests. |
 | Dashboard & Leaderboard | `/dashboard/leaderboard` | Expand the Green Streak, cheer a rider, and browse sample planting drives. |
 | Map & Discovery | `/dashboard/map-hub` | Explore the Red Line on a street map, find the nearest station by GPS, and compare distances to landmarks, shops and chargers. |
-| Discover | `/dashboard/discover` | Browse curated places, nearest Metro stations, and approximate walking or feeder connections. |
+| Discover | `/dashboard/discover` | Search and save curated places, share route links, or plan a day out in Tourist Mode. |
 | Settings | `/settings` | Save commuter defaults, adjust accessibility, sync local queues, check for app updates, and export the local trip ledger. |
 | Ride Connect | `/dashboard/ride-connect` | Switch metro and road layers, track a simulated bus, and compare trip costs and emissions. |
-| Sahayata | `/dashboard/accessibility` | Switch traveler profiles, enlarge controls, and generate a demo station-assistance pass. |
+| Sahayata | `/dashboard/accessibility` | Switch traveler profiles, enlarge controls, and create or cancel a practice station-assistance pass. |
 | Wallet & EV Hub | `/dashboard/wallet` | Sync sample credits, redeem a demo reward, compare EVs, or preview BHIM UPI with `rider@upi`. |
+| Help | `/help` | Search common questions, find source-linked assistance numbers, or save a feedback draft in the current tab. |
 
 The Wallet QR encodes sandbox text for scanning. Credit redemptions and payment confirmation use the local demo store. EV range figures link to manufacturer specifications. Cost, emissions, and transit arrivals are illustrative. Charger cards link to their provider for current availability.
 
@@ -51,7 +53,7 @@ The finder lists mapped fast chargers and provides neighbourhood searches, Shiva
 
 To add live charger and swap-station inventory, set `SURYAKRANTI_ENERGY_FEED_URL` to an authorised HTTPS JSON feed on the server. Set `SURYAKRANTI_ENERGY_FEED_TOKEN` when the feed requires a bearer token. The [feed schema](lib/services/energy-gateway.ts) accepts `{ "stations": [...] }` with a stable `id`, `kind` (`charger` or `swap`), `name`, `area`, `operator`, `connector`, `point` (`{ "lat": ..., "lng": ... }`), and an HTTPS operator `source` per station. Send an optional nonnegative `available` count with an ISO `observedAt` timestamp to show availability. Counts older than five minutes fall back to the operator link. The default showcase needs no feed.
 
-The carbon calculator applies an illustrative baseline-minus-project-minus-leakage model informed by ACM0016 and TOOL18. CEA v22.0 uses 0.675 tCO₂/MWh. The 0.727 factor is offered as a sensitivity scenario. App estimates and demo credits carry no independent verification or CCTS certification.
+The carbon calculator uses an illustrative, versioned baseline-minus-project-minus-leakage scenario informed by [ACM0016 v6.1](https://cdm.unfccc.int/methodologies/DB/843N43AMQABLW2JVKINQ91F50B9UNC) and [TOOL18 v01.0](https://cdm.unfccc.int/Reference/catalogue/document?doc_id=000003602). The grid factors 0.675 and 0.727 kg CO₂/kWh are project assumptions for the default and sensitivity scenarios. Each application of the methodology needs the appropriate period, measured inputs and verification. App estimates and demo credits carry no independent verification or CCTS certification.
 
 For the optional Mappls India layer, set `NEXT_PUBLIC_MAPPLS_ACCESS_TOKEN` to a domain-restricted Mappls Web Maps token before building. Optional `NEXT_PUBLIC_MAPPLS_ELOCS` accepts a JSON object keyed by app destination IDs such as `hazratganj` and `rumi-darwaza`. Populate it with confirmed six-character Mappls pins. Cards with no configured pin link to the coordinates on Mappls. Mappls and Google navigation links work without configuring either variable. The embedded Mappls layer is subject to the account’s entitlements. [Mappls Web Maps SDK](https://developer.mappls.com/documentation/sdk/Web/Web%20JS/)
 
@@ -59,7 +61,7 @@ For the optional Mappls India layer, set `NEXT_PUBLIC_MAPPLS_ACCESS_TOKEN` to a 
 
 Open Surya Sahayak from the top bar or floating microphone on rider screens. Choose English, Hindi, or Awadhi for replies and suggested questions. The drawer keeps the conversation while you move between rider pages. Typing works offline once the page is loaded. Browser speech availability depends on your device, and Awadhi uses the Hindi speech locale.
 
-Local assistance is the default. To offer Sarvam in your deployment, set the following environment variable on the server and restart Next.js. Riders can then opt in for a conversation.
+Local assistance is the default. In a hosted deployment with authenticated accounts, set the following environment variable on the server and restart Next.js. Signed-in users can then opt in for a conversation.
 
 ```dotenv
 SARVAM_API_KEY=your_key_here
@@ -75,6 +77,8 @@ npm run build
 npm run typecheck
 npm start
 ```
+
+With the keyless production app running locally, use `npm test` for the HTTP smoke tests. With Node 22+ and Chrome or Chromium installed, run `node tests/browser-smoke.mjs` for browser regression. Set `SURYAKRANTI_TEST_ORIGIN` if you use a port other than `3000`. See the [V2 development record](docs/v2-progress.md) for test coverage, source references and hosted launch gates.
 
 The production service worker caches the offline shell and public assets. It checks for a newer build while the app is open and offers a refresh when a replacement is ready. Applying the update preserves saved browser data, including preferences and the demo wallet. HTTPS or localhost is required for service workers and microphone access.
 

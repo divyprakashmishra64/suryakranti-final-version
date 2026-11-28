@@ -8,6 +8,7 @@ import { Screen, StatusMessage } from "@/components/Screen";
 import { dmrvService } from "@/lib/services/dmrvService";
 import { tripSubmission, type DmrvRecord, type TripSubmission } from "@/lib/services/dmrv-contract";
 import { TicketScanner } from "./TicketScanner";
+import { CarbonMethodology } from "@/components/wallet/CarbonMethodology";
 
 export function TripLogger() {
   const session = useRiderSession();
@@ -20,11 +21,11 @@ export function TripLogger() {
   const [error, setError] = useState("");
   const onRead = useCallback((value: string) => setCode(value), []);
 
-  async function verify(input: TripSubmission) {
+  async function verify(input: TripSubmission, retry?: DmrvRecord) {
     setError("");
     setBusy(true);
     try {
-      setRecord(await dmrvService.log(session, input));
+      setRecord(retry ? await dmrvService.retry(retry) : await dmrvService.log(session, input));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Couldn’t save this trip. Try again.");
     } finally {
@@ -71,7 +72,8 @@ export function TripLogger() {
         <Fingerprint size={24} aria-hidden="true" /><h2>Audit receipt</h2>
         {record ? <>
           <p className="institution-source">{record.source === "showcase" ? "Showcase ledger" : "Verifier response"}</p>
-          <p>{!record.receipt ? "Pending verification. The trip is saved on this device for retry." :
+          <p>{!record.receipt ? (record.retry && record.retry.attempts >= 5 ? "Automatic retries paused. Retry when you have a reliable connection." :
+            "Pending verification. The trip is saved on this device for retry.") :
             record.receipt.status === "held" ? "Held for Review" : "Verified"}</p>
           {record.receipt && <>
             <code className="audit-badge">{record.receipt.auditId}</code>
@@ -81,11 +83,14 @@ export function TripLogger() {
             </dl>
           </>}
           {record.source === "hosted" && !record.receipt && <BigButton type="button" variant="secondary" disabled={busy}
-            onClick={() => void verify(record.input)}>Retry verification</BigButton>}
+            onClick={() => void verify(record.input, record)}>Retry verification</BigButton>}
           <BigButton variant="secondary" href="/home">Back to Home <ArrowRight size={17} aria-hidden="true" /></BigButton>
         </> : <p className="muted">Your audit reference and any awarded Green Points appear here after submission.</p>}
         {!session.source && <p className="muted">Showcase verification and carbon savings are illustrative.</p>}
       </section>
     </div>
+    {record && <details className="panel stack-tight"><summary>Trip emissions estimate</summary>
+      <CarbonMethodology km={record.input.distanceKm} feederKm={record.input.mode === "metro+ev-feeder" ? Math.min(1.5, record.input.distanceKm / 3) : 0} />
+    </details>}
   </Screen>;
 }

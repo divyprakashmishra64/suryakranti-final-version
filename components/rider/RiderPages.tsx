@@ -17,9 +17,13 @@ import { StatCard } from "../StatCard";
 import { TravelCard } from "../TravelCard";
 import { SahayataLink } from "../sahayata/SahayataLink";
 import { CommuterSettings } from "./CommuterSettings";
+import { CommuterSearch } from "./CommuterSearch";
+import { StationDirectory } from "../map/StationDirectory";
+import { CivicFeedback, CivicTrust, SafetyContacts } from "./CivicSupport";
 import { readSample } from "@/lib/services/store";
 import { mappedStations } from "@/lib/services/map-gateway";
 import { WeeklySavings } from "../dashboard/WeeklySavings";
+import { MonthlyImpact } from "../dashboard/MonthlyImpact";
 import { dmrvService } from "@/lib/services/dmrvService";
 
 function useData<T>(load: () => Promise<T>) {
@@ -140,8 +144,10 @@ export function RiderHome() {
         <BigButton href="/scan" variant="secondary" icon={<ScanLine size={19} aria-hidden="true" />}>Log a Metro Trip / Scan Ticket</BigButton>
         <BigButton href="/dashboard/leaderboard" variant="quiet" icon={<Trophy size={19} aria-hidden="true" />}>{t("dashboard.entry")}</BigButton>
       </nav>
+      <CommuterSearch />
       {data ? <div className="civic-bento home-bento">
           <WeeklySavings ledger={{ receipts: data.receipts, timestamp: data.fetchedAt }} />
+          <MonthlyImpact receipts={data.receipts} timestamp={data.fetchedAt} commute={data.commute} />
           <div className="panel balance-card civic-jali">
             <StatCard label="Green Points" value={t("points.withNumber", { points: source === "hosted"
               ? data.receipts.reduce((sum, { receipt }) => sum + (receipt?.greenPoints ?? 0), 0) : data.balance })}
@@ -448,19 +454,23 @@ const faq = [
 
 export function HelpPage() {
   const { t } = useI18n();
+  const [question, setQuestion] = useState("");
+  const value = question.trim().toLocaleLowerCase();
+  const answers = faq.filter(([title, answer]) => !value || `${t(title)} ${t(answer)}`.toLocaleLowerCase().includes(value));
   return <Screen title={t("help.title")}>
-    <div className="stack content-narrow">
-      <section className="panel">
+    <div className="civic-settings">
+      <section className="panel stack">
         <h2>{t("help.faq")}</h2>
-        {faq.map(([question, answer, Icon]) => <details className="faq station-row" key={question}>
+        <label className="field">{t("help.search")}<input type="search" maxLength={80} value={question}
+          onChange={(event) => setQuestion(event.currentTarget.value)} /></label>
+        {value && <p role="status">{t("search.matches", { count: answers.length })}</p>}
+        {answers.map(([question, answer, Icon]) => <details className="faq station-row" key={question}>
           <summary><Icon size={20} aria-hidden="true" />{t(question)}</summary><p>{t(answer)}</p>
         </details>)}
       </section>
-      <section className="panel stack-tight" id="grievance">
-        <h2>{t("help.contact")}</h2>
-        <p>{t("help.phone")}</p>
-        <p>{t("help.email")}</p>
-      </section>
+      <SafetyContacts />
+      <CivicTrust />
+      <CivicFeedback />
       <section className="panel stack">
         <h2>{t("help.guide")}</h2>
         <ol className="native-list">{["help.step1", "help.step2", "help.step3"].map((key) => <li key={key}>{t(key)}</li>)}</ol>
@@ -470,26 +480,9 @@ export function HelpPage() {
 }
 
 export function StationMap() {
-  const { t, language } = useI18n();
-  const { data, error, refresh } = useData(config.listStations);
+  const { t } = useI18n();
   return <Screen title={t("stations.title")} intro={t("stations.redLine")}>
-    <div className="panel stack">
-      <p className="tag tag-sample">{t("stations.sample")}</p>
-      <div className="map-placeholder osm-tile-container" role="img" aria-label={t("stations.mapPlaceholder")}>
-        <MapPin size={40} aria-hidden="true" />
-        <strong>{t("stations.mapPlaceholder")}</strong>
-        <span>{t("stations.osm")}</span>
-      </div>
-      <h2>{t("stations.list")}</h2>
-      {data ? <ul>{data.map((station) => <li key={station.id}>
-        <details className="station-row">
-          <summary>{stationName(station, language)}</summary>
-          <dl aria-label={t("stations.names")}>{(["en", "hi", "awa"] as const).map((option) => <div key={option}>
-            <dt lang={option}>{t(`language.${option}`)}</dt><dd lang={option}>{stationName(station, option)}</dd>
-          </div>)}</dl>
-        </details>
-      </li>)}</ul> : <Loading error={error} retry={refresh} />}
-    </div>
+    <StationDirectory />
   </Screen>;
 }
 

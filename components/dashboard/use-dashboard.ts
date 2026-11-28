@@ -32,5 +32,10 @@ export function useDashboard(riderId: string) {
     } : current);
   }
 
-  return { ...result, retry, setCheer };
+  async function setParticipation(participating: boolean) {
+    const data = await dashboardGateway.setParticipation(riderId, participating);
+    setResult({ data });
+  }
+
+  return { ...result, retry, setCheer, setParticipation };
 }

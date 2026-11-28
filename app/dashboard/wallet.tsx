@@ -12,7 +12,7 @@ import { EvDiscovery } from "@/components/wallet/EvDiscovery";
 import { UpiCheckout } from "@/components/wallet/UpiCheckout";
 import { useWallet } from "@/components/wallet/use-wallet";
 import { useI18n } from "@/lib/i18n";
-import { walletPath, walletTabs, walletTotals } from "@/lib/services/wallet-upi-gateway";
+import { parsePaymentAmount, walletPath, walletTabs, walletTotals } from "@/lib/services/wallet-upi-gateway";
 import "@/components/dashboard/dashboard-tabs.css";
 import "./wallet.css";
 
@@ -20,13 +20,13 @@ const icons = { carbon: Coins, ev: Zap, upi: QrCode };
 
 export default function Wallet() {
   const { t } = useI18n();
-  const { id } = useRiderSession();
-  const { wallet, setWallet, failed, retry } = useWallet(id);
+  const { id, source } = useRiderSession();
+  const hosted = source === "hosted";
+  const { wallet, setWallet, failed, retry } = useWallet(id, !hosted);
   const search = useSearchParams();
   const selected = search.get("tab");
   const metroPreset = search.get("preset") === "metro-150";
-  const requestedFare = Number(search.get("fare"));
-  const fare = Number.isInteger(requestedFare) && requestedFare > 0 && requestedFare <= 5000 ? requestedFare : undefined;
+  const fare = parsePaymentAmount(search.get("fare") ?? "");
   const tab = selected === "ev" || selected === "upi" ? selected : "carbon";
   return <main id="main-content" tabIndex={-1} className="wallet-screen">
     <div className="wallet-content">
@@ -44,9 +44,13 @@ export default function Wallet() {
           </Link>;
         })}
       </nav>
-      {tab === "ev" ? <EvDiscovery /> : wallet ? (
-        tab === "upi" ? <UpiCheckout key={`${metroPreset}:${fare ?? ""}`} metroPreset={metroPreset} fare={fare}
-          balance={walletTotals(wallet).balance} riderId={id} onUpdate={setWallet} /> :
+      {tab === "ev" ? <EvDiscovery /> : tab === "upi" && (hosted || wallet) ? (
+        <UpiCheckout key={`${id}:${metroPreset}:${fare ?? ""}`} metroPreset={metroPreset} fare={fare} canUseCredits={!hosted}
+          balance={!hosted && wallet ? walletTotals(wallet).balance : 0} riderId={id} onUpdate={setWallet} />
+      ) : hosted ? <section className="panel stack-tight">
+        <h2>{t("wallet.hostedUnavailable")}</h2><p>{t("wallet.hostedUnavailableHint")}</p>
+        <BigButton href={`${walletPath}?tab=upi`} variant="secondary">{t("wallet.qrPreview")}</BigButton>
+      </section> : wallet ? (
           <><CarbonWallet wallet={wallet} riderId={id} onUpdate={setWallet} /><CarbonMethodology /></>
       ) : failed ? <div className="wallet-stack">
         <StatusMessage tone="error">{t("app.error")}</StatusMessage>

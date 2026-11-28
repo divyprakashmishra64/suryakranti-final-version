@@ -18,6 +18,7 @@ export type Session = {
 export type OtpChallenge = {
   expiresAt: string;
   resendAt: string;
+  attempts?: number;
 };
 
 export interface AuthService {

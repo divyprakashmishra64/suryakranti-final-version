@@ -85,14 +85,27 @@ function CheerButton({ member, setCheer }: {
   </div>;
 }
 
-export function FriendsLeaderboard({ members, riderName, setCheer }: {
+export function FriendsLeaderboard({ members, participating, setCheer, setParticipation }: {
   members: LeaderboardMember[];
-  riderName: string;
+  participating: boolean;
   setCheer: (memberId: string, cheered: boolean) => Promise<void>;
+  setParticipation?: (participating: boolean) => Promise<void>;
 }) {
   const { t, language } = useI18n();
   const numbers = new Intl.NumberFormat(localeFor(language));
   const ranked = [...members].sort((first, second) => second.credits - first.credits);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const participationHintId = useId();
+
+  async function toggleParticipation(checked: boolean) {
+    if (!setParticipation || busy) return;
+    setBusy(true);
+    setFailed(false);
+    try { await setParticipation(checked); }
+    catch { setFailed(true); }
+    finally { setBusy(false); }
+  }
 
   return <Card as="section" variant="glass" className="dashboard-friends" aria-labelledby="friends-heading">
     <div className="dashboard-friends-header">
@@ -102,10 +115,18 @@ export function FriendsLeaderboard({ members, riderName, setCheer }: {
       </div>
       <InviteFriends />
     </div>
+    {setParticipation && <div className="dashboard-participation">
+      <label className="check-row"><input type="checkbox" checked={participating} disabled={busy}
+        aria-describedby={participationHintId} onChange={(event) => void toggleParticipation(event.currentTarget.checked)} />
+        {t("dashboard.participate")}
+      </label>
+      <p id={participationHintId} className="muted">{t("dashboard.participationHint")}</p>
+      {failed && <p className="dashboard-feedback" role="alert">{t("app.error")}</p>}
+    </div>}
     {ranked.length === 0 ? <p className="muted">{t("dashboard.empty")}</p> :
       <ol className="dashboard-ranks" role="list">
         {ranked.map((member, index) => {
-          const name = member.relationship === "self" ? riderName : member.name;
+          const name = member.relationship === "self" ? t("dashboard.self") : member.name;
           const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0] ?? "").join("");
           return <li key={member.id} className="dashboard-row" data-self={member.relationship === "self"}>
             <span className="dashboard-rank">{numbers.format(index + 1)}</span>

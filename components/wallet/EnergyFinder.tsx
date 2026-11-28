@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BatteryCharging, Plug, Route } from "lucide-react";
+import { BatteryCharging, Bookmark, Plug, Route } from "lucide-react";
 import { BigButton } from "@/components/BigButton";
+import { useRiderSession } from "@/components/AppShell";
 import { useMapLocation } from "@/components/map-hub/MapLocation";
-import { distanceMeters, lucknowChargers } from "@/lib/services/map-gateway";
+import { distanceMeters, lucknowChargers, mappedStations } from "@/lib/services/map-gateway";
 import { useI18n } from "@/lib/i18n";
-import { distanceLabel } from "@/components/map-hub/map-copy";
+import { distanceLabel, stationName } from "@/components/map-hub/map-copy";
 import { currentAvailability, energyAreas, energyFeed, type EnergyStation } from "@/lib/services/energy-gateway";
+import { changeTravelShortcuts, loadTravelShortcuts, toggleSaved } from "@/lib/services/travel-shortcuts";
 
 const listedChargers: EnergyStation[] = lucknowChargers.flatMap((item) => item.source && item.connectors ? [{
   id: item.id, kind: "charger", name: item.name[0], nameHi: item.name[1],
@@ -47,14 +49,27 @@ function useEnergyInventory() {
 
 export function EnergyFinder() {
   const { t, language } = useI18n();
+  const { id: riderId } = useRiderSession();
   const location = useMapLocation();
   const [swap, setSwap] = useState(false);
   const [area, setArea] = useState("");
+  const [stationId, setStationId] = useState("");
+  const [connector, setConnector] = useState("");
+  const [saved, setSaved] = useState<string[]>([]);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const station = mappedStations.find(({ station }) => station.id === stationId);
+  useEffect(() => {
+    let active = true;
+    void loadTravelShortcuts(riderId).then((value) => { if (active) setSaved(value.saved); });
+    return () => { active = false; };
+  }, [riderId]);
   const { stations, checkedAt } = useEnergyInventory();
   const operatorIds = new Set(stations.map(({ id }) => id));
   const entries = [...stations, ...listedChargers.filter(({ id }) => !operatorIds.has(id))]
-    .filter((item) => item.kind === (swap ? "swap" : "charger") && (!area || item.area === area))
-    .map((item) => ({ item, meters: distanceMeters(location.point, item.point) }))
+    .filter((item) => item.kind === (swap ? "swap" : "charger") && (!area || item.area === area)
+      && (!savedOnly || saved.includes(`place-${item.id}`))
+      && (swap || !connector || item.connector.toLowerCase().replace(/[\s-]/g, "").includes(connector)))
+    .map((item) => ({ item, meters: distanceMeters(station?.point ?? location.point, item.point) }))
     .sort((a, b) => a.meters - b.meters);
   const search = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${swap ? "EV battery swapping" : "fast EV charging"} near ${area || "Lucknow"}, Lucknow`)}`;
 
@@ -69,12 +84,25 @@ export function EnergyFinder() {
         <option value="">All areas</option>{energyAreas.map((name) => <option key={name}>{name}</option>)}
       </select>
     </label>
+    <div className="energy-stations">
+      <label className="field">Measure from a Metro station<select value={stationId} onChange={(event) => setStationId(event.currentTarget.value)}>
+        <option value="">Use current map origin</option>{mappedStations.map(({ station }) =>
+          <option value={station.id} key={station.id}>{stationName(station, language)}</option>)}
+      </select></label>
+      {!swap && <label className="field">Connector<select value={connector} onChange={(event) => setConnector(event.currentTarget.value)}>
+        <option value="">All connectors</option><option value="ccs2">CCS2</option><option value="type2">Type 2</option>
+      </select></label>}
+    </div>
+    <label className="check-row"><input type="checkbox" checked={savedOnly} onChange={(event) => setSavedOnly(event.currentTarget.checked)} /> Show saved energy stops only</label>
     {entries.length ? <>
-      <p>{t(location.accuracy !== null ? "mapHub.deviceOrigin" : "mapHub.distanceOrigin")}</p>
+      <p>{station ? `Straight-line distances from ${stationName(station.station, language)}.`
+        : t(location.accuracy !== null ? "mapHub.deviceOrigin" : "mapHub.distanceOrigin")}</p>
       <div className="energy-stations">
         {entries.map(({ item, meters }) => {
           const available = currentAvailability(item, checkedAt);
           const destination = operatorIds.has(item.id) ? `energy-${item.id}` : item.id;
+          const savedId = `place-${item.id}`;
+          const bookmarked = saved.includes(savedId);
           return <article className="wallet-charger stack" key={item.id}>
             <h3>{language === "en" ? item.name : item.nameHi ?? item.name}</h3>
             <p>{item.operator} · {item.area} · {distanceLabel(meters, language, t)}</p>
@@ -83,13 +111,19 @@ export function EnergyFinder() {
             {available !== undefined && <small>Operator update at {new Date(item.observedAt!).toLocaleTimeString("en-IN", {
               timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit",
             })} IST</small>}
+            {available === undefined && item.observedAt && <small>Last operator report {new Date(item.observedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST.</small>}
+            <small>Confirm step-free access and connector compatibility with the operator before leaving.</small>
             <a href={item.source} target="_blank" rel="noreferrer">Open operator listing</a>
             <BigButton href={`/dashboard/map-hub?view=transit&place=${destination}`} icon={<Route size={18} aria-hidden="true" />}>Get Directions on Map</BigButton>
+            <BigButton type="button" variant="quiet" aria-pressed={bookmarked} onClick={() => void changeTravelShortcuts(riderId,
+              (previous) => ({ ...previous, saved: toggleSaved(savedId, previous.saved) })).then((value) => setSaved(value.saved))}
+              icon={<Bookmark size={16} aria-hidden="true" fill={bookmarked ? "currentColor" : "none"} />}>
+              {bookmarked ? "Saved energy stop" : "Save energy stop"}</BigButton>
           </article>;
         })}
       </div>
     </> : <p>No {swap ? "swap stations" : "fast chargers"} with confirmed map pins in {area || "this view"}.</p>}
-    {swap && (!area || area === "Rajajipuram" || area === "Alambagh") && <article className="wallet-charger stack">
+    {swap && !savedOnly && (!area || area === "Rajajipuram" || area === "Alambagh") && <article className="wallet-charger stack">
       <h3>Shivanchal Charging Station</h3>
       <p>Battery Smart partner · Sanjay Market, Rajajipuram · 9 am–11 pm daily</p>
       <a href="https://shivanchal.com/" target="_blank" rel="noreferrer">Check battery compatibility and availability</a>

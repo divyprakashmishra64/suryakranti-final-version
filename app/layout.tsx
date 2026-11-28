@@ -1,16 +1,27 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
+import { brand } from "@/lib/branding";
 import "./globals.css";
 import "./civic.css";
 import "./institutional.css";
 
+function socialPreview() {
+  try {
+    const site = new URL(process.env.SURYAKRANTI_PUBLIC_ORIGIN ?? "");
+    if (site.protocol === "https:" && !site.username && !site.password) return new URL(brand.preview, site);
+  } catch { /* Local builds can omit a public site origin. */ }
+}
+
+const preview = socialPreview();
+
 export const metadata: Metadata = {
-  title: "Suryakranti",
-  description: "Awadh’s clean-mobility, Metro and dMRV carbon network for Lucknow.",
+  title: brand.name,
+  description: brand.description,
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icons/suryakanti-192.png", apple: "/icons/suryakanti-192.png" },
-  appleWebApp: { capable: true, title: "Suryakranti" },
+  icons: { icon: brand.favicon, apple: brand.favicon },
+  appleWebApp: { capable: true, title: brand.name },
+  ...(preview && { openGraph: { title: brand.name, description: brand.description, images: [preview] } }),
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FBF8F1", viewportFit: "cover" };

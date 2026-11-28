@@ -1,4 +1,4 @@
-import { gridFactors } from "./carbon-methodology";
+import { energyAssumptions, gridFactors } from "./carbon-methodology";
 
 export type GreenMode = "metro" | "bus" | "bike";
 type Mode = GreenMode | "car";
@@ -10,7 +10,7 @@ export const greenModes: GreenMode[] = ["metro", "bus", "bike"];
 export const assumptions: Record<Mode, {
   baseRupees: number; rupeesPerKm: number; kmPerHour: number; waitMinutes: number; kgPerKm: number;
 }> = {
-  metro: { baseRupees: 24, rupeesPerKm: 2.5, kmPerHour: 28, waitMinutes: 7, kgPerKm: .06 * gridFactors.ceaV22 },
+  metro: { baseRupees: 24, rupeesPerKm: 2.5, kmPerHour: 28, waitMinutes: 7, kgPerKm: energyAssumptions.metroKwhPerPassengerKm * gridFactors.projectDefault },
   bus: { baseRupees: 12, rupeesPerKm: 1.5, kmPerHour: 19, waitMinutes: 8, kgPerKm: 0.047 },
   bike: { baseRupees: 10, rupeesPerKm: 1.8, kmPerHour: 16, waitMinutes: 3, kgPerKm: 0.009 },
   car: { baseRupees: 35, rupeesPerKm: 11, kmPerHour: 23, waitMinutes: 3, kgPerKm: 0.182 },

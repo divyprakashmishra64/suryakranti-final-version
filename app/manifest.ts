@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { brand } from "@/lib/branding";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Suryakranti",
-    short_name: "Suryakranti",
-    description: "Low-carbon Metro travel and station assistance in Lucknow.",
+    name: brand.name,
+    short_name: brand.name,
+    description: brand.description,
     id: "/",
     start_url: "/",
     scope: "/",
@@ -13,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#FBF8F1",
     background_color: "#FBF8F1",
     icons: [
-      { src: "/icons/suryakanti-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/suryakanti-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: brand.favicon, sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: brand.installIcon, sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import { BusFront, CircleCheck, Coins, Sprout, TrainFront, WifiOff, Zap } from "lucide-react";
+import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { BigButton } from "@/components/BigButton";
 import { Card } from "@/components/Card";
 import { StatusMessage } from "@/components/Screen";
 import { formatDate, localeFor, useI18n } from "@/lib/i18n";
-import { rewards, walletTotals, walletUpiGateway, type WalletState } from "@/lib/services/wallet-upi-gateway";
+import { rewards, walletRedemptionHistory, walletTotals, walletUpiGateway, type WalletState } from "@/lib/services/wallet-upi-gateway";
 
 const entryIcons = { metro: TrainFront, bus: BusFront, trees: Sprout };
 const entryLabels = { metro: "metroEntry", bus: "busEntry", trees: "treesEntry" };
@@ -28,7 +29,10 @@ export function CarbonWallet({ wallet, riderId, onUpdate }: {
   const [failed, setFailed] = useState(false);
   const online = useSyncExternalStore(subscribeConnectivity, () => navigator.onLine, () => true);
   const totals = walletTotals(wallet);
-  const queued = wallet.ledger.some((entry) => entry.sync === "offline");
+  const pendingCredits = wallet.ledger.reduce((total, entry) => entry.sync === "offline" ? total + entry.credits : total, 0);
+  const queued = pendingCredits > 0;
+  const redemptionHistory = walletRedemptionHistory(wallet);
+  const checkoutHistory = Object.entries(wallet.payments).reverse();
   const number = new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 1 });
   const inr = new Intl.NumberFormat(localeFor(language), { style: "currency", currency: "INR" });
 
@@ -61,6 +65,7 @@ export function CarbonWallet({ wallet, riderId, onUpdate }: {
         </BigButton>}
       </header>
       {!online && <p className="wallet-offline"><WifiOff size={18} aria-hidden="true" />{t("wallet.offlineHint")}</p>}
+      {queued && <p className="wallet-offline">{t("wallet.pendingTotal", { credits: number.format(pendingCredits) })}</p>}
       {!queued && <p className="wallet-offline"><CircleCheck size={18} aria-hidden="true" />{t("wallet.syncedHint")}</p>}
       <ul className="wallet-ledger-rows" role="list">
         {wallet.ledger.map((entry) => {
@@ -89,14 +94,45 @@ export function CarbonWallet({ wallet, riderId, onUpdate }: {
             <span className="wallet-icon"><Icon size={22} aria-hidden="true" /></span>
             <h3>{label}</h3>
             <p>{number.format(credits)} SCC</p>
-            {redeemed ? <p className="wallet-redemption">{t("wallet.redeemed")} · {redeemed}</p> :
+            {redeemed ? <>
+              <p className="wallet-redemption">{t("wallet.redeemed")} · {redeemed}</p>
+              <BigButton variant="secondary" disabled={busy} aria-label={`${t("wallet.undoRedemption")} · ${label}`}
+                onClick={() => void write(() => walletUpiGateway.reverseRedemption(riderId, id, redeemed))}>
+                {t("wallet.undoRedemption")}
+              </BigButton>
+            </> : <>
               <BigButton variant="secondary" aria-label={id === "metro" ? undefined : `${action} · ${label}`}
                 disabled={busy || totals.balance < credits} onClick={() => write(() => walletUpiGateway.redeem(riderId, id))}>
                 {action}
-              </BigButton>}
+              </BigButton>
+              {totals.balance < credits && <p>{t("wallet.needCredits", { credits: number.format(credits - totals.balance) })}</p>}
+            </>}
           </Card>;
         })}
       </div>
     </section>
+    <Card as="section" variant="glass" className="wallet-activity" aria-labelledby="wallet-activity-heading">
+      <div className="wallet-section-head"><div>
+        <h2 id="wallet-activity-heading">{t("wallet.activity")}</h2><p>{t("wallet.activityHint")}</p>
+      </div></div>
+      {redemptionHistory.length === 0 && checkoutHistory.length === 0 ? <p>{t("wallet.activityEmpty")}</p> :
+        <ul className="wallet-activity-rows" role="list">
+          {redemptionHistory.map(({ id, rewardId, redeemedAt, reversedAt }) => {
+            const date = reversedAt ?? redeemedAt;
+            return <li key={id}>
+              <div><strong>{t(`wallet.reward.${rewardId}`)}</strong>
+                <p><code>{id}</code>{date && <> · {formatDate(date, language)}</>}</p></div>
+              <span className="wallet-status" data-status={reversedAt ? "offline" : "synced"}>{t(reversedAt ? "wallet.reversed" : "wallet.redeemed")}</span>
+            </li>;
+          })}
+          {checkoutHistory.map(([id, entry]) => <li key={id}>
+            <div><strong>{entry.purpose ? t(`wallet.purpose.${entry.purpose}`) : t("wallet.checkout")}</strong>
+              <p><code>{id}</code>{entry.confirmedAt && <> · {formatDate(entry.confirmedAt, language)}</>}</p></div>
+            <div className="wallet-ledger-meta"><strong>{inr.format(entry.total)}</strong>
+              <span className="wallet-status" data-status="synced">{t("wallet.confirmed")}</span></div>
+          </li>)}
+        </ul>}
+      <Link href="/help#grievance" className="wallet-text-link">{t("wallet.dispute")}</Link>
+    </Card>
   </div>;
 }

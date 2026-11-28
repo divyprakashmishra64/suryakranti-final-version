@@ -61,7 +61,7 @@ export const mappedStations = redLineStops.map(([lat, lng], index) => {
   const station = typeof record === "string"
     ? stationDirectory.find(({ id }) => id === record)!
     : { id: record[0], name: record[1], nameHi: record[2], nameAw: record[2], line: "red" as const, order: index + 1 };
-  return { station, point: { lat, lng } };
+  return { station: { ...station, order: index + 1 }, point: { lat, lng } };
 });
 export const redLineSegments: MapPoint[][] = redLineWays.map((way) => way.map(([lat, lng]) => ({ lat, lng })));
 export const redLineColor = "#B33228";

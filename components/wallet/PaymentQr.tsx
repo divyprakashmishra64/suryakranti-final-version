@@ -1,7 +1,9 @@
 import { create } from "qrcode";
+import { validPaymentPreview, type PaymentPreview } from "@/lib/services/wallet-upi-gateway";
 
-export function paymentMatrix(text: string) {
-  const { modules } = create(text, { errorCorrectionLevel: "M" });
+export function paymentMatrix(preview: PaymentPreview) {
+  if (!validPaymentPreview(preview)) throw new Error("Invalid practice QR payload");
+  const { modules } = create(preview.qrText, { errorCorrectionLevel: "M" });
   const margin = 4;
   const dimension = modules.size + margin * 2;
   const squares: string[] = [];

@@ -40,6 +40,8 @@ const entries = {
   "mapHub.useLocation": ["Use my current location", "मेरी मौजूदा जगह इस्तेमाल करें", "हमार अबही क जगह लगावा"],
   "mapHub.stopLocation": ["Stop using location", "जगह का इस्तेमाल बंद करें", "जगह लगाव बंद करा"],
   "mapHub.location.demo": ["Showing central Lucknow. Turn on location for distances from where you are.", "मध्य लखनऊ दिख रहा है। अपनी जगह से दूरी के लिए लोकेशन चालू करें।", "मध्य लखनऊ देखाई देत है। आपन जगह से दूरी खातिर लोकेशन चालू करा।"],
+  "mapHub.location.choose": ["Select Use My Current Location to find your nearest station.", "नज़दीकी स्टेशन के लिए अपनी वर्तमान जगह का इस्तेमाल करें।", "नज़दीकी स्टेशन खातिर आपन अभी क जगह लगावा।"],
+  "mapHub.shareStart": ["Include my approximate starting point in external directions", "बाहरी दिशाओं में मेरा अनुमानित शुरुआती स्थान शामिल करें", "बाहर क दिशा मा हमार अंदाजे क सुरुआती जगह जोड़ा"],
   "mapHub.location.locating": ["Waiting for a GPS fix…", "GPS से जगह ढूँढ रहे हैं…", "GPS से जगह खोजित हई…"],
   "mapHub.location.device": ["Distances update with your device location.", "आपकी डिवाइस की जगह बदलने पर दूरियाँ अपडेट होती हैं।", "डिवाइस क जगह बदली तौ दूरी बदली।"],
   "mapHub.location.lastKnown": ["Using your last known location while we wait for an update.", "अपडेट मिलने तक आपकी पिछली जगह इस्तेमाल हो रही है।", "नई जगह मिलै तक पिछली जगह लगावत हई।"],

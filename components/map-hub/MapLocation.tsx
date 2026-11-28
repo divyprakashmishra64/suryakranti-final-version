@@ -38,6 +38,15 @@ export function MapLocationProvider({ active, children }: { active: boolean; chi
   }, [clear]);
 
   useEffect(() => clear, [clear]);
+  useEffect(() => {
+    const suspend = () => { if (document.hidden && watch.current !== null) stop(); };
+    document.addEventListener("visibilitychange", suspend);
+    window.addEventListener("suryakranti:session-ended", stop);
+    return () => {
+      document.removeEventListener("visibilitychange", suspend);
+      window.removeEventListener("suryakranti:session-ended", stop);
+    };
+  }, [stop]);
 
   const start = useCallback(() => {
     if (!active || watch.current !== null) return;

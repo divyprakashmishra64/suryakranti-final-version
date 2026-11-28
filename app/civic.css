@@ -22,6 +22,26 @@
 }
 .civic-settings, .energy-stations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--civic-gap); align-items: start; }
 .civic-settings > [role="status"] { grid-column: 1 / -1; }
+.commuter-search header p { color: var(--muted); }
+.commuter-search-field { display: flex; align-items: center; gap: 12px; padding-inline-start: 14px; border: 1px solid var(--border-control); border-radius: var(--radius-control); }
+.commuter-search-field:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.commuter-search-field input { min-width: 0; width: 100%; border: 0; background: transparent; min-height: var(--touch-target); padding-inline: 0 14px; outline: none; }
+.commuter-search-field input:focus-visible { outline: none; }
+.commuter-search-suggestions { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+.commuter-search-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--civic-gap); }
+.commuter-search-results ul { list-style: none; padding: 0; margin: 0; }
+.commuter-search-results li { display: flex; align-items: center; gap: 8px; border-block-end: 1px solid var(--line); }
+.commuter-search-results a { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
+.commuter-search .search-bookmark { flex: none; width: 48px; min-height: 48px; padding: 0; }
+.commuter-search .search-bookmark[aria-pressed="true"] { color: var(--active-text); }
+.station-directory-list { list-style: none; padding: 0; }
+.station-directory-list .station-row > summary { min-height: 48px; padding-block: 10px; overflow-wrap: anywhere; }
+.station-directory-list .station-row > summary .red-line-badge { margin-inline: 6px; background: #c8102e; }
+.station-directory-list .station-row[open] > div { padding-block-end: 14px; }
+.station-directory-facilities { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.journey-feeder { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 14px; }
+.journey-feeder > legend { padding-inline: 5px; font-weight: 700; }
+.journey-feeder .check-row { min-height: 48px; }
 .commuter-card { border-inline-start: 4px solid var(--primary); }
 .methodology-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
 .methodology-card dl > div { background: var(--subtle); border-radius: 8px; padding: 10px; }

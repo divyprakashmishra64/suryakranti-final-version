@@ -6,8 +6,8 @@ import { BigButton } from "@/components/BigButton";
 import { Card } from "@/components/Card";
 import { stationName } from "@/components/map-hub/map-copy";
 import { StatusMessage } from "@/components/Screen";
-import { useI18n } from "@/lib/i18n";
-import { assistanceTypes, sahayataGateway, sahayataStations, type Assistance, type SahayataPass, type SahayataPreset, type TravelerProfile } from "@/lib/services/sahayata-gateway";
+import { formatDate, useI18n } from "@/lib/i18n";
+import { assistanceTypes, sahayataGateway, sahayataStations, type Assistance, type SahayataPass, type SahayataPreset, type SahayataRequest, type TravelerProfile } from "@/lib/services/sahayata-gateway";
 import { DigitalPass } from "./DigitalPass";
 
 function upcomingArrival() {
@@ -29,6 +29,8 @@ export function Booking({ riderId, stationId, setStation, profile, setProfile, w
   const [aids, setAids] = useState<Assistance[]>(wheelchairPreset ? ["wheelchair"] : []);
   const [preset, setPreset] = useState<SahayataPreset>();
   const [pass, setPass] = useState<SahayataPass>();
+  const [history, setHistory] = useState<SahayataRequest[]>([]);
+  const [cancelling, setCancelling] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"time" | "aid" | "service">();
   const [repeated, setRepeated] = useState(false);
@@ -41,6 +43,7 @@ export function Booking({ riderId, stationId, setStation, profile, setProfile, w
     void sahayataGateway.lastPreset(riderId).then((saved) => {
       if (active) setPreset(saved);
     }, () => {});
+    void sahayataGateway.history(riderId).then((items) => { if (active) setHistory(items); });
     return () => { active = false; };
   }, [riderId]);
 
@@ -79,6 +82,7 @@ export function Booking({ riderId, stationId, setStation, profile, setProfile, w
     try {
       setPass(await sahayataGateway.book(riderId, choices, new Date(timestamp).toISOString()));
       setPreset(choices);
+      setHistory(await sahayataGateway.history(riderId));
     } catch {
       setError("service");
     } finally {
@@ -136,5 +140,25 @@ export function Booking({ riderId, stationId, setStation, profile, setProfile, w
       </form>
     </Card>
     {pass && <DigitalPass pass={pass} headingRef={passHeading} key={pass.id} />}
+    {history.length > 0 && <details className="panel stack-tight sahayata-history">
+      <summary>{t("sahayata.history")}</summary>
+      <ul className="native-list">{history.map((item) => {
+        const station = sahayataStations.find(({ id }) => id === item.stationId);
+        return <li key={item.id}>
+          <strong>{station ? stationName(station, language) : item.stationId}</strong>
+          <p>{formatDate(item.arrival, language, true)} IST · <code>{item.id}</code></p>
+          <p>{t(item.cancelled ? "sahayata.cancelled" : "sahayata.practiceOnly")}</p>
+          {!item.cancelled && <BigButton variant="quiet" disabled={Boolean(cancelling)} onClick={async () => {
+            setCancelling(item.id);
+            setError(undefined);
+            try {
+              setHistory(await sahayataGateway.cancel(riderId, item.id));
+              if (pass?.id === item.id) setPass(undefined);
+            } catch { setError("service"); }
+            finally { setCancelling(undefined); }
+          }}>{t(cancelling === item.id ? "trip.working" : "sahayata.cancelPreview")}</BigButton>}
+        </li>;
+      })}</ul>
+    </details>}
   </>;
 }

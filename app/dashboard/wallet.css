@@ -96,6 +96,15 @@
 .wallet-qr-idle { border-style: dashed; }
 .wallet-qr-code { width: min(256px, 100%); height: auto; }
 .wallet-qr p, .wallet-qr-idle p { color: var(--muted); font-size: .8rem; }
+.wallet-payment-review { display: grid; gap: 6px; text-align: start; width: 100%; margin: 0; }
+.wallet-payment-review > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.wallet-payment-review :is(dt, dd) { font-size: .79rem; }
+.wallet-payment-review dd { font-weight: 700; text-align: end; }
+.wallet-payment-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.wallet-activity { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
+.wallet-activity-rows { display: grid; gap: 3px; }
+.wallet-activity-rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 8px; border-top: 1px solid var(--line); font-size: .85rem; }
+.wallet-activity-rows p { color: var(--muted); font-size: .74rem; overflow-wrap: anywhere; }
 
 @media (min-width: 590px) {
   .wallet-triple, .wallet-model-values { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { RiderFrame } from "@/components/AppShell";
 import { AuthScreen } from "@/components/AuthScreen";
 import { Ending, HelpPage, NotificationsPage, RedeemResult, RewardsPage, SettingsPage, StationMap } from "@/components/rider/RiderPages";
@@ -19,10 +19,13 @@ export default async function RiderPage({ params, searchParams }: {
     case "session-expired":
       return <AuthScreen showcase={showcaseEnabled()} expired />;
     case "entry-recorded":
+      if (!showcaseEnabled()) redirect("/scan");
       return <EntryRecorded />;
     case "exit":
+      if (!showcaseEnabled()) redirect("/scan");
       return <ExitTicket />;
     case "manual":
+      if (!showcaseEnabled()) redirect("/scan");
       return <ManualTrip />;
     case "trips":
       return <TripHistory />;

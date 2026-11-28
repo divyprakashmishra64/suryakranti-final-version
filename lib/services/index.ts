@@ -71,8 +71,13 @@ function eraseRiderData(state: SampleState, riderId: string) {
   state.notifications = state.notifications.filter((item) => item.riderId !== riderId);
   state.queue = state.queue.filter((item) => item.riderId !== riderId);
   if (state.dashboardCheers) delete state.dashboardCheers[riderId];
+  if (state.dashboardLeaderboardOptIn) delete state.dashboardLeaderboardOptIn[riderId];
   if (state.sahayataPresets) delete state.sahayataPresets[riderId];
+  if (state.sahayataRequests) delete state.sahayataRequests[riderId];
   if (state.commuterProfiles) delete state.commuterProfiles[riderId];
+  if (state.travelShortcuts) delete state.travelShortcuts[riderId];
+  if (state.savedJourneys) delete state.savedJourneys[riderId];
+  if (state.sustainabilityGoals) delete state.sustainabilityGoals[riderId];
   if (state.carbonWallets) delete state.carbonWallets[riderId];
   if (state.dmrvRides) state.dmrvRides = state.dmrvRides.filter((ride) => ride.riderId !== riderId);
   if (state.sahayataDispatches) state.sahayataDispatches = state.sahayataDispatches.filter((entry) => entry.riderId !== riderId);
@@ -89,15 +94,19 @@ export const auth: AuthService = {
     return state.otp;
   }),
   verifyOtp: async (phone, code) => {
-    await openShowcase("rider");
-    return editSample((state, now) => {
+    const failure = await editSample((state, now) => {
       checkSamplePhone(phone);
-      if (!state.otp) throw new ServiceError("otp_required");
-      if (Date.parse(state.otp.expiresAt) <= now) throw new ServiceError("otp_expired");
-      if (code.trim() !== DEMO_OTP) throw new ServiceError("invalid_otp");
+      if (!state.otp) return "otp_required" as const;
+      if (Date.parse(state.otp.expiresAt) <= now || (state.otp.attempts ?? 0) >= 5) return "otp_expired" as const;
+      if (code.trim() !== DEMO_OTP) {
+        state.otp.attempts = (state.otp.attempts ?? 0) + 1;
+        return "invalid_otp" as const;
+      }
       state.otp = null;
-      return startSession(state, "rider", now);
+      return null;
     });
+    if (failure) throw new ServiceError(failure);
+    return auth.demoLogin("rider");
   },
   staffSignIn: async (email, password, role) => {
     if (email.trim().toLowerCase() !== DEMO_STAFF_EMAIL || password !== DEMO_STAFF_PASSWORD) {

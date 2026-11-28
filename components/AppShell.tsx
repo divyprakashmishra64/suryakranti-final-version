@@ -26,7 +26,7 @@ const RiderSession = createContext<Session | null>(null);
 const riderRoutes = ["/home", "/map", "/dashboard/leaderboard", "/dashboard/map-hub", "/dashboard/ride-connect", sahayataPath, walletPath, "/scan", "/entry-recorded", "/exit", "/manual", "/trip-result", "/trips", "/rewards", "/redeem-result", "/notifications", "/settings", "/station-map", "/ending"];
 const bottomLinks = [
   ["/home", "nav.home", House],
-  ["/map", "nav.map", MapPinned],
+  ["/dashboard/map-hub", "nav.map", MapPinned],
   ["/dashboard/discover", "nav.discover", Landmark],
   [sahayataPath, "sahayata.name", Accessibility],
   [walletPath, "nav.wallet", Wallet],
@@ -72,7 +72,7 @@ export function RiderFrame({ children }: { children: ReactNode }) {
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
+  const { t, setPreferences } = useI18n();
   const pathname = usePathname() ?? "/";
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [installed, setInstalled] = useState(false);
@@ -85,6 +85,12 @@ function Shell({ children }: { children: ReactNode }) {
     || (!!riderIdentity && pathname === "/help"));
   const assistantKey = staff ? `staff:${staffIdentity ?? "public"}` : rider ? `rider:${riderIdentity ?? "public"}` : "public";
   const openAssistant = () => setAssistantOwner(assistantKey);
+
+  useEffect(() => {
+    if (pathname === "/" || pathname === "/auth" || pathname === "/sign-in" || pathname === "/session-expired") {
+      setPreferences({ routingConsent: false });
+    }
+  }, [pathname, setPreferences]);
 
   useEffect(() => {
     const capture = (event: Event) => {
@@ -150,7 +156,7 @@ function Shell({ children }: { children: ReactNode }) {
       {rider && <BottomNav label={t("nav.label")} aboveNav={pathname === sahayataPath ? <SahayataHelpBar /> : undefined}
         items={bottomLinks.map(([href, key, Icon]) => ({
         href, label: t(key), icon: <Icon size={20} />, highlight: href === sahayataPath,
-        match: href === "/map" ? "/dashboard/map-hub" : undefined,
+        match: href === "/dashboard/map-hub" ? "/map" : undefined,
       }))} />}
       {pathname !== "/" && <SuryaAssistant key={assistantKey} pathname={pathname} floating={rider} open={assistantOwner === assistantKey}
         setOpen={(open) => setAssistantOwner(open ? assistantKey : undefined)} />}

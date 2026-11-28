@@ -50,7 +50,7 @@ export function TransitMap({ origin, stationId, selectedPlace, legs, onSelect, d
   const [centerRequest, setCenterRequest] = useState<{ point: MapPoint } | null>(null);
   const station = mappedStations.find(({ station }) => station.id === stationId);
   const focus = selectedPlace?.point ?? station?.point ?? demoPoint;
-  const gps = deviceLocation ? origin : undefined;
+  const gps = deviceLocation && provider !== "mappls" ? origin : undefined;
   const markers = useMemo<StreetMarker[]>(() => [
     ...mappedStations.map(({ station, point }): StreetMarker => ({
       id: station.id, destination: "station", label: stationName(station, language), point,
@@ -78,7 +78,7 @@ export function TransitMap({ origin, stationId, selectedPlace, legs, onSelect, d
 
   function openMappls() {
     setProviderNotice(mapplsToken ? "closed" : "key");
-    if (mapplsToken) setProvider("mappls");
+    if (mapplsToken) { setCenterRequest(null); setProvider("mappls"); }
   }
 
   return <div className="street-map">
@@ -98,6 +98,7 @@ export function TransitMap({ origin, stationId, selectedPlace, legs, onSelect, d
       <a href={mapplsPlace(selectedPlace?.id ?? stationId, focus)} target="_blank" rel="noopener noreferrer">{t("mapHub.openMappls")}</a>
     </div>}
     {provider !== "mappls" ? <LeafletStreetMap key={provider} {...map} voyager={provider === "voyager"} /> : <MapplsStreetMap {...map}
+      lines={deviceLocation ? journeyLines ?? rail : lines}
       onFailure={() => { setProvider("osm"); setProviderNotice("error"); }} />}
   </div>;
 }

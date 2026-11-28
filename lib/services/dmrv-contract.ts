@@ -20,4 +20,5 @@ export type DmrvRecord = {
   input: TripSubmission;
   source: "showcase" | "hosted";
   receipt: DmrvReceipt | null;
+  retry?: { attempts: number; nextAt: number };
 };

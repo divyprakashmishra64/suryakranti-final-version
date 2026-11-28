@@ -42,7 +42,7 @@ function getPreferences() {
     if (raw === serialized) return snapshot;
     serialized = raw;
     const stored = raw ? JSON.parse(raw) : null;
-    snapshot = { ...defaults, ...stored };
+    snapshot = { ...defaults, ...stored, routingConsent: snapshot.routingConsent };
   } catch {
     // Keep usable defaults or the current in-memory preferences.
   }
@@ -61,7 +61,7 @@ function subscribe(callback: () => void) {
 function setPreferences(patch: Partial<Preferences>) {
   snapshot = { ...getPreferences(), ...patch };
   try {
-    serialized = JSON.stringify(snapshot);
+    serialized = JSON.stringify({ ...snapshot, routingConsent: false });
     localStorage.setItem(preferencesStorageKey, serialized);
   } catch {
     // Private browser sessions can still change the settings for this page.

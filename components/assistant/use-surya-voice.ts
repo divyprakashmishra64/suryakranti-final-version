@@ -12,7 +12,7 @@ type Recognition = {
   stop(): void;
   abort(): void;
 };
-type Status = "ready" | "starting" | "listening" | "working" | "unavailable";
+type Status = "ready" | "starting" | "listening" | "working" | "unavailable" | "timedOut";
 
 export function useSuryaVoice({ language, cloud, onTranscript, onCloudFailure }: {
   language: AssistantLanguage; cloud: boolean; onTranscript: (text: string) => void; onCloudFailure: () => void;
@@ -20,7 +20,30 @@ export function useSuryaVoice({ language, cloud, onTranscript, onCloudFailure }:
   const [status, setStatus] = useState<Status>("ready");
   const stop = useRef<() => void>(null);
   const cancel = useRef<() => void>(null);
-  useEffect(() => () => cancel.current?.(), []);
+  useEffect(() => {
+    function release() {
+      const dispose = cancel.current;
+      cancel.current = stop.current = null;
+      dispose?.();
+    }
+    function onBackground() {
+      if (document.visibilityState !== "hidden" || !cancel.current) return;
+      release();
+      setStatus("ready");
+    }
+    document.addEventListener("visibilitychange", onBackground);
+    return () => {
+      document.removeEventListener("visibilitychange", onBackground);
+      release();
+    };
+  }, []);
+
+  function discard() {
+    const dispose = cancel.current;
+    cancel.current = stop.current = null;
+    dispose?.();
+    setStatus("ready");
+  }
 
   function browser() {
     const api = window as Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
@@ -40,7 +63,7 @@ export function useSuryaVoice({ language, cloud, onTranscript, onCloudFailure }:
       };
       cancel.current = () => {
         recognition.onresult = recognition.onerror = recognition.onend = null;
-        recognition.abort();
+        try { recognition.abort(); } catch { /* The browser already ended the recognition. */ }
       };
       stop.current = () => recognition.stop();
       recognition.start();
@@ -56,15 +79,20 @@ export function useSuryaVoice({ language, cloud, onTranscript, onCloudFailure }:
     let stream: MediaStream | undefined;
     let recorder: MediaRecorder | undefined;
     let timer: number | undefined;
+    let sendRecording = false;
     const release = () => {
       window.clearTimeout(timer);
       stream?.getTracks().forEach((track) => track.stop());
     };
-    cancel.current = () => {
+    const dispose = () => {
       controller.abort();
-      if (recorder?.state === "recording") recorder.stop();
+      if (recorder) {
+        recorder.onstop = recorder.ondataavailable = recorder.onerror = null;
+        try { if (recorder.state !== "inactive") recorder.stop(); } catch { /* The device may already have stopped. */ }
+      }
       release();
     };
+    cancel.current = dispose;
     setStatus("starting");
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -73,10 +101,21 @@ export function useSuryaVoice({ language, cloud, onTranscript, onCloudFailure }:
       recorder = capture;
       const chunks: Blob[] = [];
       capture.ondataavailable = ({ data }) => { if (data.size) chunks.push(data); };
+      capture.onerror = () => {
+        if (cancel.current !== dispose) return;
+        cancel.current = stop.current = null;
+        dispose();
+        setStatus("unavailable");
+      };
       capture.onstop = async () => {
         release();
         stop.current = null;
         if (controller.signal.aborted) return;
+        if (!sendRecording) {
+          cancel.current = null;
+          setStatus("unavailable");
+          return;
+        }
         setStatus("working");
         try {
           const audio = new Blob(chunks, { type: capture.mimeType.split(";")[0] });
@@ -85,34 +124,49 @@ export function useSuryaVoice({ language, cloud, onTranscript, onCloudFailure }:
           });
           if (!response.ok) throw new Error("Transcription unavailable");
           const { text } = await response.json();
-          if (!controller.signal.aborted && typeof text === "string" && text.trim()) onTranscript(text);
-          if (!controller.signal.aborted) setStatus(text ? "ready" : "unavailable");
+          if (!controller.signal.aborted) {
+            const transcript = typeof text === "string" ? text.trim() : "";
+            if (transcript) onTranscript(transcript);
+            setStatus(transcript ? "ready" : "unavailable");
+          }
         } catch {
           if (!controller.signal.aborted) {
             onCloudFailure();
             setStatus("unavailable");
           }
         } finally {
-          cancel.current = null;
+          if (cancel.current === dispose) cancel.current = null;
         }
       };
-      stop.current = () => { if (capture.state === "recording") capture.stop(); };
+      stop.current = () => {
+        if (capture.state !== "recording") return;
+        sendRecording = true;
+        window.clearTimeout(timer);
+        capture.stop();
+      };
       capture.start();
       setStatus("listening");
-      timer = window.setTimeout(() => stop.current?.(), 12_000);
+      timer = window.setTimeout(() => {
+        if (cancel.current !== dispose) return;
+        cancel.current = stop.current = null;
+        dispose();
+        setStatus("timedOut");
+      }, 12_000);
     } catch {
       release();
-      cancel.current = stop.current = null;
-      if (!controller.signal.aborted) setStatus("unavailable");
+      if (cancel.current === dispose) {
+        cancel.current = stop.current = null;
+        if (!controller.signal.aborted) setStatus("unavailable");
+      }
     }
   }
 
   function toggle() {
-    if (status === "listening") { stop.current?.(); return; }
-    if (status === "starting" || status === "working") return;
+    if (status === "listening" && stop.current) { stop.current(); return; }
+    if (cancel.current || status === "starting" || status === "working") return;
     if (cloud && typeof navigator.mediaDevices?.getUserMedia === "function" && typeof MediaRecorder !== "undefined") void record();
     else browser();
   }
 
-  return { status, toggle };
+  return { status, toggle, discard };
 }

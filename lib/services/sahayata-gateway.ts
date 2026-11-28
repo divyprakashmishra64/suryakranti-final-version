@@ -1,8 +1,9 @@
 import { stations } from "./sample";
 import { editSample, readSample, recordId } from "./store";
+import { stationAssistanceContact } from "./civic-contacts";
 
 export const sahayataPath = "/dashboard/accessibility";
-export const handicarePhone = "9415578606";
+export const handicarePhone = stationAssistanceContact.phone;
 export const travelerProfiles = ["mobility", "vision", "hearing"] as const;
 export type TravelerProfile = (typeof travelerProfiles)[number];
 export const assistanceTypes = ["wheelchair", "escort", "wideGate", "brailleCard"] as const;
@@ -19,6 +20,7 @@ export type SahayataPass = SahayataPreset & {
   gate: string;
   lift: "available" | "unavailable";
 };
+export type SahayataRequest = { id: string; stationId: string; arrival: string; cancelled?: boolean };
 
 const stationPreviews: Record<string, { gate: string; lift: SahayataPass["lift"]; stairLift: SahayataPass["lift"]; platform: number }> = {
   hazratganj: { gate: "A", lift: "available", stairLift: "unavailable", platform: 1 },
@@ -47,6 +49,21 @@ export const sahayataGateway = {
   lastPreset(riderId: string): Promise<SahayataPreset | undefined> {
     return readSample((state) => state.sahayataPresets?.[riderId]);
   },
+  history(riderId: string): Promise<SahayataRequest[]> {
+    return readSample((state, now) => state.sessions.rider?.id === riderId && Date.parse(state.sessions.rider.expiresAt) > now
+      ? state.sahayataRequests?.[riderId] ?? [] : []);
+  },
+  cancel(riderId: string, id: string): Promise<SahayataRequest[]> {
+    return editSample((state, now) => {
+      if (state.sessions.rider?.id !== riderId || Date.parse(state.sessions.rider.expiresAt) <= now) throw new Error("Session expired");
+      const list = state.sahayataRequests?.[riderId] ?? [];
+      const request = list.find((entry) => entry.id === id);
+      if (!request) throw new Error("Request not found");
+      request.cancelled = true;
+      if (state.sahayataDispatches) state.sahayataDispatches = state.sahayataDispatches.filter((entry) => entry.id !== id || entry.riderId !== riderId);
+      return list;
+    });
+  },
   book(riderId: string, preset: SahayataPreset, arrival: string): Promise<SahayataPass> {
     return editSample((state, now) => {
       const session = state.sessions.rider;
@@ -59,6 +76,8 @@ export const sahayataGateway = {
       const { gate, lift } = stationPreview(preset.stationId);
       (state.sahayataPresets ??= {})[riderId] = { ...preset, aids: [...preset.aids] };
       const id = recordId("SAH");
+      const history = state.sahayataRequests ??= {};
+      history[riderId] = [{ id, stationId: preset.stationId, arrival }, ...(history[riderId] ?? [])].slice(0, 15);
       if (!session.source && (preset.aids.includes("wheelchair") || preset.aids.includes("escort"))) {
         (state.sahayataDispatches ??= []).push({ id, riderId, stationId: preset.stationId, arrival });
       }
