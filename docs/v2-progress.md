@@ -85,6 +85,7 @@ Hosted trip retries check the active rider, deduplicate within the tab and use a
 - Chrome exercised 26 routes at 390 px and Welcome and Auth at 320, 360, 390, 430, 768, 1024, 1366 and 1440 px. Both demo roles, the three language controls, read aloud, multilingual search, route planning, mocked street tiles and directions, GPS, Discover, accepted and held trips, the non-payable UPI checkout, Sahayata cancellation, Surya Sahayak, offline shell, manual sync, update check, sign-out and session recovery passed. No page exceptions or horizontal overflow were detected by the smoke test.
 - A local fixture verified the hosted password exchange, denied mismatched roles and demo admin sessions, signed ticket submissions, executor-only summaries and provider sign-out. These checks used synthetic data. Live database policies and settlement remain launch gates.
 - The development lint advisory was resolved through a compatible lockfile update. The follow-up dependency audit found zero advisories. Gitleaks reported zero matches in history and the production client bundle. The service worker and Next.js configuration match the baseline.
+- Lighthouse 13.6.0 measured the local sign-in page with its mobile profile. Automated accessibility scored 100 and performance scored 63, with 4.3 s largest contentful paint and zero layout shift in that run. The lead image's rendering delay and JavaScript time remain performance work. An automated accessibility score does not replace screen-reader and keyboard testing with riders.
 
 ## Verification and deployment
 
