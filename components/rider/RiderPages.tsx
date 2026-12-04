@@ -472,7 +472,7 @@ export function SettingsPage() {
         <p className="muted">Signing out clears this account’s trip history and preferences saved by Suryakranti on this device. Pending trips on this device are cleared too.</p>
         <BigButton variant="secondary" disabled={deviceSignOutBusy} onClick={() => void signOutOtherDevices()}>{t("privacy.signOutOthers")}</BigButton>
         {deviceSignOut && <StatusMessage tone={deviceSignOut}>{t(deviceSignOut === "success" ? "privacy.othersSignedOut" : "privacy.othersSignOutFailed")}</StatusMessage>}
-        <a href="/account-deletion" className="button button-secondary"><Trash2 aria-hidden="true" />{t("privacy.deleteTitle")}</a>
+        <BigButton href="/account-deletion" prefetch={false} variant="secondary" icon={<Trash2 aria-hidden="true" />}>{t("privacy.deleteTitle")}</BigButton>
         <BigButton href="/privacy" variant="quiet">{t("privacy.title")}</BigButton>
       </section>}
       <BigButton href="/ending" variant="quiet" icon={<ClipboardCheck aria-hidden="true" />}>{t("home.end")}</BigButton>
