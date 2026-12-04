@@ -486,7 +486,10 @@ try {
     await call("Page.navigate", { url: hosted.origin + "/settings" });
     await locationReady("/settings", element('a[href="/account-deletion"]'));
     await click('a[href="/account-deletion"]');
-    await locationReady("/account-deletion", element('main input[type="checkbox"]'));
+    await locationReady("/account-deletion", element('main input[type="checkbox"]')).catch(async (error) => {
+      const state = await evaluate("({ path: location.pathname, main: document.querySelector('main')?.innerText.slice(0, 240) })");
+      throw new Error(`Account deletion page did not become ready: ${JSON.stringify(state)}`, { cause: error });
+    });
     await click('main input[type="checkbox"]');
     await waitFor(`${element('main button[type="submit"]')}?.disabled === false`);
     await button("Submit deletion request");

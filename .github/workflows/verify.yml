@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 15
     env:
       SURYAKRANTI_MODE: showcase
-      SURYAKRANTI_TEST_ORIGIN: http://127.0.0.1:3000
+      SURYAKRANTI_TEST_ORIGIN: http://localhost:3000
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v7
@@ -39,7 +39,7 @@ jobs:
           node tests/ledger-rls.mjs
       - name: Test the built app and browser journeys
         run: |
-          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/suryakranti.log" 2>&1 &
+          node node_modules/next/dist/bin/next start --hostname localhost --port 3000 > "$RUNNER_TEMP/suryakranti.log" 2>&1 &
           preview_pid=$!
           SURYAKRANTI_MODE=hosted SUPABASE_URL=https://transit.example.test SUPABASE_PUBLISHABLE_KEY=test-publishable \
             SURYAKRANTI_PHONE_OTP=1 SURYAKRANTI_EMAIL_OTP=1 SURYAKRANTI_COMMUTER_SIGNUP=1 \
