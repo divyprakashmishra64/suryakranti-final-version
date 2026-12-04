@@ -30,11 +30,11 @@ export function CivicTrust() {
     <details><summary>Where the information comes from</summary><p>The Red Line uses published operator references and OpenStreetMap geometry. Street directions, fares and carbon savings are estimates. Station accessibility and charging information show a source or an unavailable state.</p>
       <p className="button-row"><a href={officialCorridor} target="_blank" rel="noreferrer">UPMRC Annual Report 2024–25</a>
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p></details>
-    <details><summary>What a receipt means</summary><p>Showcase audits and credits are illustrative. The hosted verifier can review trip evidence. The emissions estimate compares a baseline with project electricity and leakage. Certified credits require independent validation and issuance under the applicable program.</p>
+    <details><summary>What a receipt means</summary><p>On-device receipts record travel estimates. The hosted verifier can review trip evidence. The emissions estimate compares a baseline with project electricity and leakage. Certified credits require independent validation and issuance under the applicable program.</p>
       <p className="button-row"><a href={carbonSources.unfccc} target="_blank" rel="noreferrer">UNFCCC ACM0016</a>
         <a href={carbonSources.modalShift} target="_blank" rel="noreferrer">UNFCCC TOOL18</a>
         <a href={carbonSources.bee} target="_blank" rel="noreferrer">BEE compliance procedure</a></p></details>
-    <details><summary>Service availability and privacy</summary><p>Practice passes and the UPI preview work with sample data. Street tiles and live provider feeds need a connection. Location, microphone and cloud assistance have separate controls.</p>
+    <details><summary>Service availability and privacy</summary><p>A saved assistance pass stays on this device. Payment estimates cannot transfer money. Street tiles and live provider feeds need a connection. Location, microphone and cloud assistance have separate controls.</p>
       <Link href="/notice">Privacy notice</Link></details>
     <details><summary>What’s new and what’s next</summary><p>Find nearby stations and services from Home or compare Metro and first- and last-mile options in the journey planner. Live operator integrations and server-side rewards depend on approved providers and verified data.</p></details>
   </section>;

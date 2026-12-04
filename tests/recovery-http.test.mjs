@@ -21,7 +21,7 @@ test("hosted recovery validates requests, hides account existence and accepts a 
   const child = spawn(process.execPath, ["--import", fixture, cli, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
     windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, SURYAKRANTI_MODE: "hosted", SURYAKRANTI_EMAIL_RECOVERY: "1",
-      NEXT_PUBLIC_SUPABASE_URL: "https://recovery.example.test", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture-key" },
+      SUPABASE_URL: "https://recovery.example.test", SUPABASE_PUBLISHABLE_KEY: "fixture-key" },
   });
   t.after(() => child.kill());
   let output = "";

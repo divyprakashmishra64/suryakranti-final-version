@@ -30,7 +30,7 @@ async function sendOnce(record: DmrvRecord, manual: boolean): Promise<DmrvRecord
   try {
     const response = await fetch("/api/dmrv", {
       method: "POST", headers: { "Content-Type": "application/json", "X-Rider-Id": record.riderId },
-      body: JSON.stringify(record.input), signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify(record.input), signal: AbortSignal.timeout(15_000),
     });
     if (response.status === 422) {
       await editSample((state) => {

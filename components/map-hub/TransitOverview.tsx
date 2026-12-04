@@ -57,6 +57,7 @@ export function TransitOverview({ point, fullMap, place, deviceLocation, initial
         <p className="map-hub-station-distance">{t(deviceLocation ? "mapHub.straight" : "mapHub.straightDemo", { distance })}</p>
       </div>
       <a className="map-route-source" href={officialCorridor} target="_blank" rel="noopener noreferrer">{t("mapHub.officialRoute")}</a>
+      <Link href={`/station-map?station=${station.station.id}`}>{t("directory.title")}</Link>
       <DestinationActions id={station.station.id} point={station.point} name={station.station.name} origin={deviceLocation ? point : undefined} />
       <div className="map-hub-connection-step">
         <Footprints size={20} aria-hidden="true" />

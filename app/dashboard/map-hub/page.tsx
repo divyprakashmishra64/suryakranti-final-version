@@ -8,7 +8,7 @@ export default async function Page({ searchParams }: {
   searchParams: Promise<{ view?: string | string[]; place?: string | string[]; station?: string | string[]; locate?: string | string[] }>;
 }) {
   const { view, place, station, locate } = await searchParams;
-  const section = view === "transit" || view === "heritage" ? view : "overview";
+  const section = view === "transit" || view === "heritage" || view === "air" ? view : "overview";
   const selectedPlace = section === "transit" && typeof place === "string" ? place : undefined;
   const energy = selectedPlace?.startsWith("energy-")
     ? (await getEnergyStations()).find(({ id }) => `energy-${id}` === selectedPlace) : undefined;

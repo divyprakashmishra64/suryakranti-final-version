@@ -45,7 +45,9 @@ export function ImpactOverview({ impact }: { impact: DashboardData["impact"] }) 
   const metrics = [
     { label: "dashboard.carbon", value: number.format(impact.savedKg), unit: t("dashboard.kg"), Icon: Cloud },
     { label: "dashboard.activeTrips", value: number.format(impact.activeTrips), Icon: TrainFront },
-    { label: "dashboard.trees", value: number.format(impact.treeEquivalent), detail: t("dashboard.estimate"), Icon: Trees },
+    ...(impact.treeEquivalent === undefined ? [] : [
+      { label: "dashboard.trees", value: number.format(impact.treeEquivalent), detail: t("dashboard.estimate"), Icon: Trees },
+    ]),
   ];
 
   return <section className="dashboard-impact" aria-labelledby="dashboard-impact-heading">

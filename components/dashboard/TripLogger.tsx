@@ -86,7 +86,7 @@ export function TripLogger() {
             onClick={() => void verify(record.input, record)}>Retry verification</BigButton>}
           <BigButton variant="secondary" href="/home">Back to Home <ArrowRight size={17} aria-hidden="true" /></BigButton>
         </> : <p className="muted">Your audit reference and any awarded Green Points appear here after submission.</p>}
-        {!session.source && <p className="muted">Showcase verification and carbon savings are illustrative.</p>}
+        {!session.source && <p className="muted">This device records an estimate. Only a connected ticket verifier can attest a trip.</p>}
       </section>
     </div>
     {record && <details className="panel stack-tight"><summary>Trip emissions estimate</summary>

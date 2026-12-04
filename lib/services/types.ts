@@ -11,6 +11,8 @@ export type Session = {
   role: Role;
   phone?: string;
   source?: "hosted";
+  needsProfile?: boolean;
+  homeStation?: string;
   startedAt: string;
   expiresAt: string;
 };

@@ -282,24 +282,14 @@ function AssistantPanel({ language, setLanguage, history, onReply, onClose }: {
   </div>;
 }
 
-export function SuryaAssistant({ pathname, floating, open, setOpen }: {
-  pathname: string; floating: boolean; open: boolean; setOpen: (open: boolean) => void;
+export function SuryaAssistant({ open, setOpen }: {
+  open: boolean; setOpen: (open: boolean) => void;
 }) {
   const { language: appLanguage } = useI18n();
   const [replyLanguage, setLanguage] = useState<AssistantLanguage>();
   const language = replyLanguage ?? appLanguage;
   const [history, setHistory] = useState<Turn[]>([]);
-  const [offset, setOffset] = useState(72);
-  const bottom = floating ? offset : 12;
   const dialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const footer = document.querySelector(".bottom-nav-frame") ?? document.querySelector(".bottom-nav");
-    if (!footer) return;
-    const observer = new ResizeObserver(() => setOffset(Math.ceil(footer.getBoundingClientRect().height) + 12));
-    observer.observe(footer);
-    return () => observer.disconnect();
-  }, [pathname]);
 
   useEffect(() => {
     const panel = dialog.current;
@@ -308,9 +298,7 @@ export function SuryaAssistant({ pathname, floating, open, setOpen }: {
   }, [open]);
 
   return <div className="surya-assistant">
-    {floating && <button type="button" className="surya-orb" aria-label={copy(appLanguage).open} aria-haspopup="dialog" aria-controls="surya-dialog"
-      style={{ bottom }} onClick={() => setOpen(true)}><Mic size={24} aria-hidden="true" /></button>}
-    <dialog id="surya-dialog" ref={dialog} className="surya-dialog" aria-labelledby="surya-heading" style={{ bottom, maxHeight: `calc(100dvh - ${bottom + 12}px)` }}
+    <dialog id="surya-dialog" ref={dialog} className="surya-dialog" aria-labelledby="surya-heading"
       onCancel={(event) => { event.preventDefault(); setOpen(false); }}>
       {open && <AssistantPanel language={language} setLanguage={setLanguage} history={history}
         onReply={(turn) => setHistory((current) => [...current, turn])} onClose={() => setOpen(false)} />}

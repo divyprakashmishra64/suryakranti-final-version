@@ -8,6 +8,7 @@ import { stationName } from "@/components/map-hub/map-copy";
 import { StatusMessage } from "@/components/Screen";
 import { formatDate, useI18n } from "@/lib/i18n";
 import { assistanceTypes, sahayataGateway, sahayataStations, type Assistance, type SahayataPass, type SahayataPreset, type SahayataRequest, type TravelerProfile } from "@/lib/services/sahayata-gateway";
+import { DispatchHistory } from "./DispatchHistory";
 import { DigitalPass } from "./DigitalPass";
 
 function upcomingArrival() {
@@ -16,17 +17,19 @@ function upcomingArrival() {
   }).format(Date.now() + 30 * 60_000).replace(" ", "T");
 }
 
-export function Booking({ riderId, stationId, setStation, profile, setProfile, wheelchairPreset }: {
+export function Booking({ riderId, stationId, setStation, profile, setProfile, wheelchairPreset, hosted }: {
   riderId: string;
   stationId: string;
   setStation: (station: string) => void;
   profile: TravelerProfile;
   setProfile: (profile: TravelerProfile) => void;
   wheelchairPreset: boolean;
+  hosted: boolean;
 }) {
   const { language, t } = useI18n();
   const [arrival, setArrival] = useState("");
   const [aids, setAids] = useState<Assistance[]>(wheelchairPreset ? ["wheelchair"] : []);
+  const [dispatchRevision, setDispatchRevision] = useState(0);
   const [preset, setPreset] = useState<SahayataPreset>();
   const [pass, setPass] = useState<SahayataPass>();
   const [history, setHistory] = useState<SahayataRequest[]>([]);
@@ -39,13 +42,14 @@ export function Booking({ riderId, stationId, setStation, profile, setProfile, w
   const passHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
+    if (hosted) return;
     let active = true;
     void sahayataGateway.lastPreset(riderId).then((saved) => {
       if (active) setPreset(saved);
     }, () => {});
     void sahayataGateway.history(riderId).then((items) => { if (active) setHistory(items); });
     return () => { active = false; };
-  }, [riderId]);
+  }, [riderId, hosted]);
 
   useEffect(() => {
     if (pass) passHeading.current?.focus();
@@ -80,6 +84,17 @@ export function Booking({ riderId, stationId, setStation, profile, setProfile, w
     setRepeated(false);
     const choices = { stationId, profile, aids };
     try {
+      if (hosted) {
+        const response = await fetch("/api/sahayata", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...choices, arrival: new Date(timestamp).toISOString() }),
+          signal: AbortSignal.timeout(8000),
+        });
+        if (response.status !== 409 && !response.ok) throw new Error("Station dispatch is unavailable");
+        setDispatchRevision((value) => value + 1);
+        setPreset(choices);
+        return;
+      }
       setPass(await sahayataGateway.book(riderId, choices, new Date(timestamp).toISOString()));
       setPreset(choices);
       setHistory(await sahayataGateway.history(riderId));
@@ -95,7 +110,7 @@ export function Booking({ riderId, stationId, setStation, profile, setProfile, w
       <div className="sahayata-section-head">
         <div>
           <h2 id="sahayata-booking-heading"><span aria-hidden="true">2</span>{t("sahayata.booking")}</h2>
-          <p>{t("sahayata.demoBooking")}</p>
+          <p>{hosted ? t("sahayata.dispatchHint") : t("sahayata.demoBooking")}</p>
         </div>
         <BigButton variant="secondary" className="sahayata-repeat" disabled={!preset || busy}
           title={preset ? undefined : t("sahayata.noPreset")} icon={<RotateCcw size={17} aria-hidden="true" />} onClick={repeat}>
@@ -133,12 +148,13 @@ export function Booking({ riderId, stationId, setStation, profile, setProfile, w
           </div>
           {error === "aid" && <p className="sahayata-error" id="sahayata-aids-error" role="alert">{t("sahayata.aidError")}</p>}
         </fieldset>
-        {error === "service" && <StatusMessage tone="error">{t("app.error")}</StatusMessage>}
+        {error === "service" && <StatusMessage tone="error">{t(hosted ? "sahayata.dispatchFail" : "app.error")}</StatusMessage>}
         <BigButton className="sahayata-book-submit" type="submit" disabled={busy} icon={<ClipboardCheck size={20} aria-hidden="true" />}>
-          {t(busy ? "trip.working" : "sahayata.createPass")}
+          {t(busy ? "trip.working" : hosted ? "sahayata.requestStation" : "sahayata.createPass")}
         </BigButton>
       </form>
     </Card>
+    {hosted && <DispatchHistory revision={dispatchRevision} />}
     {pass && <DigitalPass pass={pass} headingRef={passHeading} key={pass.id} />}
     {history.length > 0 && <details className="panel stack-tight sahayata-history">
       <summary>{t("sahayata.history")}</summary>

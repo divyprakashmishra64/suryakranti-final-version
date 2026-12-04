@@ -1,4 +1,4 @@
-import { editSample } from "./store";
+import { rememberHostedSession } from "./index";
 import type { Session } from "./types";
 
 export type AuthIdentifier =
@@ -8,6 +8,21 @@ export type AuthIdentifier =
 type Unavailable = "unavailable";
 
 export type AuthRole = "rider" | "reviewer";
+
+export async function commuterCode(identifier: AuthIdentifier, code?: string) {
+  const response = await fetch("/api/session/code", {
+    method: code === undefined ? "POST" : "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ identifier, ...(code !== undefined && { code }) }), signal: AbortSignal.timeout(15_000),
+  });
+  if (response.status === 204 && code === undefined) return "sent";
+  if (response.status === 401) return "invalid";
+  if (response.status === 403) return "wrong-role";
+  if (response.status === 429) return "limited";
+  if (!response.ok) throw new Error("Code sign-in is unavailable");
+  const session = await response.json() as Session;
+  await rememberHostedSession(session);
+  return session.needsProfile ? "profile" : "signed-in";
+}
 
 interface AuthGateway {
   signIn(identifier: AuthIdentifier, password: string, role: AuthRole): Promise<"signed-in" | "invalid" | "wrong-role" | Unavailable>;
@@ -31,11 +46,7 @@ export const authGateway: AuthGateway = {
     if (response.status === 403) return "wrong-role";
     if (!response.ok) throw new Error("Sign in unavailable");
     const session = await response.json() as Session;
-    await editSample((state) => {
-      const scope = role === "rider" ? "rider" : "staff";
-      state.sessions[scope] = session;
-      state.latestScope = scope;
-    });
+    await rememberHostedSession(session);
     return "signed-in";
   },
   signInWithApple: unavailable,

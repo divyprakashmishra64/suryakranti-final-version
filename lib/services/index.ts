@@ -60,7 +60,7 @@ async function openShowcase(role: Role) {
 
 async function endServerSession() {
   const response = await fetch("/api/session", { method: "DELETE", signal: AbortSignal.timeout(6000) });
-  if (!response.ok) throw new Error("Sign-out could not be confirmed. Reconnect and try again.");
+  if (!response.ok && response.status !== 502) throw new Error("Sign-out could not be confirmed. Reconnect and try again.");
 }
 
 function eraseRiderData(state: SampleState, riderId: string) {
@@ -85,7 +85,73 @@ function eraseRiderData(state: SampleState, riderId: string) {
 
 const sampleRider = (id: string) => /^R-\d+$/.test(id);
 
-// TODO(Supabase): replace the sample OTP and staff sessions with Supabase Auth.
+type CheckedSession = { mode: "showcase" } | { mode: "hosted"; session: Session | null } | { mode: "unavailable" };
+let sessionCheck: Promise<CheckedSession> | undefined;
+
+function checkServerSession() {
+  if (!sessionCheck) {
+    sessionCheck = fetch("/api/session", { cache: "no-store", signal: AbortSignal.timeout(6500) })
+      .then(async (response): Promise<CheckedSession> => {
+        if (response.status === 401) return { mode: "hosted", session: null };
+        if (!response.ok) return { mode: "unavailable" };
+        return await response.json();
+      }).catch((): CheckedSession => ({ mode: "unavailable" })).finally(() => { sessionCheck = undefined; });
+  }
+  return sessionCheck;
+}
+
+export async function rememberHostedSession(session: Session) {
+  const scope = session.role === "rider" ? "rider" : "staff";
+  const current = await readSample((state) => ({
+    latest: state.latestScope, sameScope: state.sessions[scope], otherScope: state.sessions[scope === "rider" ? "staff" : "rider"],
+  }));
+  if (current.latest === scope && current.sameScope && !current.otherScope
+    && current.sameScope.id === session.id && current.sameScope.role === session.role && current.sameScope.source === "hosted"
+    && current.sameScope.startedAt === session.startedAt && current.sameScope.expiresAt === session.expiresAt
+    && current.sameScope.name === session.name && current.sameScope.needsProfile === session.needsProfile
+    && current.sameScope.homeStation === session.homeStation) return;
+
+  await editSample((state) => {
+    const previousRider = state.sessions.rider;
+    if (previousRider?.source === "hosted" && previousRider.id !== session.id) eraseRiderData(state, previousRider.id);
+    state.sessions.rider = scope === "rider" ? session : null;
+    state.sessions.staff = scope === "staff" ? session : null;
+    state.latestScope = scope;
+  });
+}
+
+async function clearInvalidSessions(mode: "hosted" | "showcase") {
+  const shouldClear = (session: Session | null, now: number) => session &&
+    (mode === "showcase" ? session.source === "hosted"
+      : session.source !== "hosted" || statusOf(session, now) === "active");
+  if (!await readSample((state, now) => shouldClear(state.sessions.rider, now) || shouldClear(state.sessions.staff, now))) return;
+  await editSample((state, now) => {
+    const rider = state.sessions.rider;
+    if (rider && shouldClear(rider, now)) {
+      if (rider.source === "hosted") eraseRiderData(state, rider.id);
+      state.sessions.rider = null;
+    }
+    if (shouldClear(state.sessions.staff, now)) state.sessions.staff = null;
+  });
+}
+
+async function resolveLocalSession(scope?: SessionScope) {
+  const saved = await readSample((state, now) => {
+    const session = toScopedSession(state, scope);
+    return statusOf(session, now) === "active" ? session : null;
+  });
+  if (!navigator.onLine) return saved;
+  const checked = await checkServerSession();
+  if (checked.mode === "unavailable") return navigator.onLine ? null : saved;
+  if (checked.mode === "hosted" && checked.session) {
+    const session = checked.session;
+    await rememberHostedSession(session);
+    return !scope || scope === (session.role === "rider" ? "rider" : "staff") ? session : null;
+  }
+  await clearInvalidSessions(checked.mode);
+  return checked.mode === "showcase" && saved?.source !== "hosted" ? saved : null;
+}
+
 export const auth: AuthService = {
   requestOtp: (phone) => editSample((state, now) => {
     checkSamplePhone(phone);
@@ -125,10 +191,7 @@ export const auth: AuthService = {
       return startSession(state, role, now);
     });
   },
-  getSession: (scope) => readSample((state, now) => {
-    const session = toScopedSession(state, scope);
-    return statusOf(session, now) === "active" ? session : null;
-  }),
+  getSession: resolveLocalSession,
   getSessionStatus: (scope) => readSample((state, now) => statusOf(toScopedSession(state, scope), now)),
   logout: async (scope) => {
     const { target, recorded } = await readSample((state) => {

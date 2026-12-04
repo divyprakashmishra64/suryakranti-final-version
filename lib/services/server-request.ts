@@ -11,7 +11,7 @@ export function sameOrigin(request: Request) {
   return request.headers.get("origin") === `${url.protocol}//${host}`;
 }
 
-export async function readBytes(request: Request, limit: number) {
+export async function readBytes(request: Request | Response, limit: number) {
   if (Number(request.headers.get("content-length")) > limit) throw new RequestBodyError(413);
   if (!request.body) throw new RequestBodyError(400);
   const reader = request.body.getReader();
@@ -47,7 +47,7 @@ export async function readBytes(request: Request, limit: number) {
   return bytes;
 }
 
-export async function readJson(request: Request, limit: number): Promise<unknown> {
+export async function readJson(request: Request | Response, limit: number): Promise<unknown> {
   if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
     throw new RequestBodyError(415);
   }

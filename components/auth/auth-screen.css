@@ -11,11 +11,14 @@
 .auth-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "form" "heritage";
   align-items: start;
   gap: clamp(12px, 2vw, 28px);
   max-width: 1260px;
   margin-inline: auto;
 }
+.auth-layout > .auth-card { grid-area: form; }
+.auth-context { grid-area: heritage; }
 
 .auth-heritage {
   display: grid;
@@ -197,6 +200,27 @@
   text-align: start;
 }
 .auth-submit.button:disabled { background: var(--subtle); color: var(--muted); }
+.auth-alternate, .auth-code-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--muted);
+  font-size: .84rem;
+}
+.auth-alternate { margin-top: 8px; }
+.auth-demo-entry { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.auth-demo-entry .button { justify-content: center; min-height: var(--auth-field-height); }
+.auth-demo-entry p { text-align: center; color: var(--muted); font-size: .82rem; }
+.auth-code-actions { justify-content: space-between; }
+.auth-code-actions button:disabled { color: var(--muted); text-decoration: none; }
+.auth-onboarding { display: grid; min-height: 65dvh; align-content: start; justify-items: center; }
+.auth-onboarding .auth-card { width: min(100%, 520px); }
+.auth-onboarding .auth-header h1 { font-size: clamp(2rem, 1.6rem + 2vw, 3.1rem); }
+.auth-onboarding .auth-form .field :is(input, select) { min-height: var(--auth-field-height); }
+.auth-verified, .auth-password-choice { display: flex; align-items: center; gap: 9px; }
+.auth-verified { color: var(--primary-strong); font-size: .84rem; font-weight: 700; }
+.auth-password-choice { min-height: var(--auth-field-height); cursor: pointer; }
 
 .auth-accessibility {
   display: grid;
@@ -263,7 +287,7 @@
 .auth-screen[data-accessible="true"] .auth-submit.button:active:not(:disabled) { transform: none; }
 
 @media (min-width: 900px) {
-  .auth-layout { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); }
+  .auth-layout { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); grid-template-areas: "heritage form"; }
 }
 
 @media (max-width: 520px) {

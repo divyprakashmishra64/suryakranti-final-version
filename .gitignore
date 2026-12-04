@@ -9,6 +9,7 @@
 /test-results/
 /tmp/
 /temp/
+/supabase/.temp/
 *.tsbuildinfo
 /next-env.d.ts
 *.log
@@ -26,5 +27,7 @@
 *.key
 *.pfx
 *.p12
+*.jks
+*.keystore
 .env*
 !.env.example

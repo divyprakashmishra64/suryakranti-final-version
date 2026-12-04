@@ -15,9 +15,9 @@ import { walletPath } from "@/lib/services/wallet-upi-gateway";
 import "./leaderboard.css";
 
 export default function LeaderboardScreen() {
-  const { id, name } = useRiderSession();
+  const { id, name, source } = useRiderSession();
   const { t } = useI18n();
-  const { data, failed, retry, setCheer, setParticipation } = useDashboard(id);
+  const { data, failed, retry, setCheer, setParticipation, updateFriends } = useDashboard(id, source === "hosted");
 
   if (!data) return <Screen title={t("dashboard.title")}>
     {failed ? <div className="stack">
@@ -40,11 +40,12 @@ export default function LeaderboardScreen() {
       </div>
       <div className="civic-bento leaderboard-impact">
         <ImpactOverview impact={data.impact} />
-        <WeeklySavings />
+        <WeeklySavings verified={data.weekly} />
       </div>
       <div className="dashboard-community">
         <FriendsLeaderboard members={data.members} participating={data.participating} setCheer={setCheer}
-          setParticipation={data.canParticipate ? setParticipation : undefined} />
+          setParticipation={data.isSample && data.canParticipate ? setParticipation : undefined}
+          inviteCode={data.inviteCode} updateFriends={data.isSample ? undefined : updateFriends} />
         <PlantingDrives drives={data.drives} />
       </div>
     </div>

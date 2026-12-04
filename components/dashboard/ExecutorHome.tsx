@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { auth, type Session } from "@/lib/services";
 import { BigButton } from "@/components/BigButton";
 import { Screen } from "@/components/Screen";
+import { DispatchHistory } from "@/components/sahayata/DispatchHistory";
 import { GovernanceDrawer } from "./GovernanceDrawer";
 
 export function ExecutorHome({ hosted }: { hosted: boolean }) {
@@ -40,5 +41,6 @@ export function ExecutorHome({ hosted }: { hosted: boolean }) {
         {!hosted && <BigButton variant="secondary" href="/admin/review" icon={<MapPinned size={18} aria-hidden="true" />}>Showcase review queue</BigButton>}
       </div>
     </section>
+    {hosted && <DispatchHistory staff />}
   </Screen>;
 }

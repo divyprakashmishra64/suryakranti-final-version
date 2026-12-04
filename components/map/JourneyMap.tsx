@@ -32,12 +32,14 @@ type SavedJourney = { path: string; label: string };
 export function JourneyMap({ initialStation, initialOrigin, initialPlace, initialMode }: {
   initialStation?: string; initialOrigin?: string; initialPlace?: string; initialMode: FeederMode;
 }) {
-  const { id } = useRiderSession();
-  const { language } = useI18n();
+  const { id, homeStation } = useRiderSession();
+  const { language, t } = useI18n();
   const location = useMapLocation();
-  const [from, setFrom] = useState(initialOrigin && initialOrigin !== (initialStation ?? "hazratganj") ? initialOrigin
-    : initialStation === "charbagh" ? "alambagh" : "charbagh");
-  const [to, setTo] = useState(initialStation ?? "hazratganj");
+  const preferredOrigin = initialOrigin ?? homeStation;
+  const destinationId = initialStation ?? (preferredOrigin === "hazratganj" ? "charbagh" : "hazratganj");
+  const [from, setFrom] = useState(preferredOrigin && preferredOrigin !== destinationId ? preferredOrigin
+    : destinationId === "charbagh" ? "alambagh" : "charbagh");
+  const [to, setTo] = useState(destinationId);
   const [targetId, setTarget] = useState(initialPlace ?? "");
   const [mode, setMode] = useState<FeederMode>(initialMode);
   const [preference, setPreference] = useState<Preference>("fast");
@@ -231,7 +233,10 @@ export function JourneyMap({ initialStation, initialOrigin, initialPlace, initia
           {stepFree && <p role="status">Step-free access hasn’t been confirmed for the full journey. Check boarding and exit gate access with station staff before travelling.</p>}
           <BigButton href={sahayataStations.some(({ id }) => id === destination.station.id)
             ? `/dashboard/accessibility?station=${destination.station.id}` : "/dashboard/accessibility"} variant="quiet">Station assistance</BigButton>
-          <BigButton href="/dashboard/map-hub" variant="quiet">More map layers and nearby places</BigButton>
+          <div className="button-row">
+            <BigButton href="/dashboard/map-hub?view=transit" variant="quiet">{t("mapHub.transit")}</BigButton>
+            <BigButton href="/map?mode=air" variant="quiet">{t("shell.air")}</BigButton>
+          </div>
           <BigButton href="/station-map" variant="quiet">Station directory</BigButton>
         </section>
       </div>

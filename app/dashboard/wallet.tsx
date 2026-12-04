@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useRiderSession } from "@/components/AppShell";
 import { BigButton } from "@/components/BigButton";
 import { StatusMessage } from "@/components/Screen";
+import { ReadAloud } from "@/components/ReadAloud";
+import { AuditLedger } from "@/components/wallet/AuditLedger";
 import { CarbonWallet } from "@/components/wallet/CarbonWallet";
 import { CarbonMethodology } from "@/components/wallet/CarbonMethodology";
 import { EvDiscovery } from "@/components/wallet/EvDiscovery";
@@ -30,7 +32,7 @@ export default function Wallet() {
   const tab = selected === "ev" || selected === "upi" ? selected : "carbon";
   return <main id="main-content" tabIndex={-1} className="wallet-screen">
     <div className="wallet-content">
-      <header className="wallet-hero civic-jali"><h1>{t("wallet.title")}</h1><p>{t("wallet.intro")}</p></header>
+      <header className="wallet-hero civic-jali"><h1>{t("wallet.title")}</h1><p>{t("wallet.intro")}</p><ReadAloud /></header>
       <nav className="dashboard-tabs wallet-tabs" aria-label={t("wallet.tabs")}>
         {walletTabs.map((view) => {
           const Icon = icons[view];
@@ -47,11 +49,8 @@ export default function Wallet() {
       {tab === "ev" ? <EvDiscovery /> : tab === "upi" && (hosted || wallet) ? (
         <UpiCheckout key={`${id}:${metroPreset}:${fare ?? ""}`} metroPreset={metroPreset} fare={fare} canUseCredits={!hosted}
           balance={!hosted && wallet ? walletTotals(wallet).balance : 0} riderId={id} onUpdate={setWallet} />
-      ) : hosted ? <section className="panel stack-tight">
-        <h2>{t("wallet.hostedUnavailable")}</h2><p>{t("wallet.hostedUnavailableHint")}</p>
-        <BigButton href={`${walletPath}?tab=upi`} variant="secondary">{t("wallet.qrPreview")}</BigButton>
-      </section> : wallet ? (
-          <><CarbonWallet wallet={wallet} riderId={id} onUpdate={setWallet} /><CarbonMethodology /></>
+      ) : hosted ? <><AuditLedger riderId={id} hosted /><CarbonMethodology /></> : wallet ? (
+          <><CarbonWallet wallet={wallet} riderId={id} onUpdate={setWallet} /><AuditLedger riderId={id} hosted={false} /><CarbonMethodology /></>
       ) : failed ? <div className="wallet-stack">
         <StatusMessage tone="error">{t("app.error")}</StatusMessage>
         <BigButton variant="secondary" onClick={retry}>{t("app.retry")}</BigButton>

@@ -2,7 +2,7 @@
 
 Suryakranti is a mobile-first Next.js PWA for lower-carbon travel and station assistance in Lucknow. The keyless showcase uses ivory and white surfaces throughout. Higher contrast and larger text are available in Settings and Sahayata.
 
-## Run the demo
+## Run the showcase
 
 Use Node.js 20.9 or newer and npm.
 
@@ -15,7 +15,7 @@ Open [http://localhost:3000](http://localhost:3000). Select a language and conti
 
 | Screen | Route | What to try |
 | --- | --- | --- |
-| Sign-in and network preview | `/auth` | Preview station readiness, model a Metro + feeder trip, or inspect Sahayata before signing in. |
+| Sign-in and network guide | `/auth` | Check station readiness, model a Metro + feeder trip, or inspect Sahayata before signing in. |
 | Commuter Home | `/home` | Search Lucknow in three languages, save places, and see recent receipts, estimated travel spend and personal carbon goals. |
 | Journey planner | `/map` | Compare a walk, bicycle or EV rickshaw connection. Save the journey, download a reminder, or open the fare in BHIM UPI. |
 | Station directory | `/station-map` | Browse all 21 Red Line stops. Check recorded facilities and start a route from the station list. |
@@ -23,24 +23,27 @@ Open [http://localhost:3000](http://localhost:3000). Select a language and conti
 | Executor workspace | `/home/executor` | Open Governance & ACVA Audit to see batch progress, held trips and local wheelchair or escort requests. |
 | Dashboard & Leaderboard | `/dashboard/leaderboard` | Expand the Green Streak, cheer a rider, and browse sample planting drives. |
 | Map & Discovery | `/dashboard/map-hub` | Explore the Red Line on a street map, find the nearest station by GPS, and compare distances to landmarks, shops and chargers. |
+| Air Mode | `/dashboard/map-hub?view=air` | Plan a Terminal 3 transfer, check available Metro and air observations, and estimate Metro and electric-feeder emissions. |
 | Discover | `/dashboard/discover` | Search and save curated places, share route links, or plan a day out in Tourist Mode. |
 | Settings | `/settings` | Save commuter defaults, adjust accessibility, sync local queues, check for app updates, and export the local trip ledger. |
 | Ride Connect | `/dashboard/ride-connect` | Switch metro and road layers, track a simulated bus, and compare trip costs and emissions. |
-| Sahayata | `/dashboard/accessibility` | Switch traveler profiles, enlarge controls, and create or cancel a practice station-assistance pass. |
-| Wallet & EV Hub | `/dashboard/wallet` | Sync sample credits, redeem a demo reward, compare EVs, or preview BHIM UPI with `rider@upi`. |
+| Sahayata | `/dashboard/accessibility` | Switch traveler profiles, enlarge controls, and save or cancel an on-device assistance pass. |
+| Wallet & EV Hub | `/dashboard/wallet` | Review batch progress and trip receipts, find an EV stop, or generate a non-payable BHIM UPI estimate. |
 | Help | `/help` | Search common questions, find source-linked assistance numbers, or save a feedback draft in the current tab. |
 
-The Wallet QR encodes sandbox text for scanning. Credit redemptions and payment confirmation use the local demo store. EV range figures link to manufacturer specifications. Cost, emissions, and transit arrivals are illustrative. Charger cards link to their provider for current availability.
+Wallet QR codes contain payment estimates and cannot transfer money. Keyless rewards use on-device records. EV range figures link to manufacturer specifications, and charger cards link to operators for current availability.
 
 ## Optional hosted integrations
 
 Copy [`.env.example`](.env.example) to `.env.local` and set the authorized service values for your deployment. The demo runs locally without them.
 
-- **Supabase Auth:** Set `SURYAKRANTI_MODE=hosted`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Provision phone or email/password accounts in your project. Set trusted `app_metadata.suryakranti_role` to `executor` for approved station/ESG staff. Other accounts use the commuter workspace. The app keeps the access token in an HTTP-only cookie until it expires. Hosted sign-out calls Supabase sign-out and expires the browser cookie. An already-issued access token can remain valid until its expiry. The keyless showcase uses isolated synthetic identities and a separate staff cookie. Its legacy admin pages redirect to sign-in in hosted mode.
+- **Supabase Auth:** Set `SURYAKRANTI_MODE=hosted`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Provision phone or email accounts in Supabase. Enable one-time codes after configuring SMS and email delivery. Assign `app_metadata.suryakranti_role=executor` only to approved station and ESG staff. The app keeps the access token in an HTTP-only cookie and checks the current Supabase session and role on the server. See the [hosted setup and testing guide](docs/hosted-deployment.md).
+- **Friends leaderboard:** Hosted commuters can opt in and connect using private invite codes. Weekly rankings use Green Points from verified trips. The keyless showcase retains its example leaderboard.
+- **Demo entry:** Set `SURYAKRANTI_DEMO_ORIGIN` on the hosted app to a separate showcase hostname running with `SURYAKRANTI_MODE=showcase`. Open the local hosted preview on `127.0.0.1` and run the local showcase on `localhost` so browser cookies stay separate.
 - **Email-code recovery:** In an authorized staging project, configure the Supabase recovery email to include `{{ .Token }}` and confirm delivery and expiry with synthetic accounts. Then set `SURYAKRANTI_EMAIL_RECOVERY=1` and use the Email sign-in tab. The app verifies the code and changes the password server-side without issuing a rider session. Keep the provider's own email and verification rate limits enabled. Phone-only recovery needs a separately approved flow. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
 - **Station readiness:** Expose `suryakranti_station_readiness` through the Supabase Data API with read grants and RLS that permit only published station data. The adapter reads `station_id`, `feeder_count`, `swap_bays`, `lift_status` (`ready`, `limited`, `unavailable`, or `unknown`) and `observed_at`. It falls back to labeled showcase data when the feed is unavailable.
-- **n8n trip verification:** Set `N8N_DMRV_WEBHOOK` and `DMRV_WEBHOOK_KEY` on the server. The server POSTs `{ distanceKm, durationMin, mode, ticketCode }` after checking the commuter session. Require `X-DMRV-Key` header authentication and verify `X-DMRV-Signature` with a constant-time HMAC comparison before processing. The signature is `sha256=` plus the hex HMAC-SHA256 of four UTF-8 lines using the webhook key: `X-DMRV-Timestamp` (Unix seconds), `X-Verified-Rider`, `Idempotency-Key`, and the raw JSON body. Reject timestamps outside a short acceptance window. Enforce ticket ownership and unique issuance in the verifier database within a transaction, and return the original receipt on authorized retries. Return `{ auditId, status, netKg, greenPoints }` with an `MRV-…` reference and status `verified` or `held`. Held receipts carry zero points and savings. Return HTTP 422 for a ticket that must be corrected. Device copies are cleared at hosted sign-out.
-- **Executor feed:** The server reads `suryakranti_acva_snapshot` only for an authenticated executor. Provide a row with `totalKg`, `accepted`, `held` items (`id`, `context`) and `dispatches` items (`id`, `stationId`, `arrival`). Enforce executor-only RLS and least-privilege grants on the source. For an exposed view use `security_invoker` and retain RLS on its source tables. Showcase Sahayata bookings populate a local dispatch list.
+- **n8n and Supabase ledger:** The verifier checks ticket ownership and journey evidence. Next.js derives distances and savings and writes the receipt once. Apply the migration and configure staff access using the [hosted deployment guide](docs/hosted-deployment.md).
+- **Station and ESG operations:** Authorized staff can recheck held receipts and update assistance requests. The keyless showcase uses device records.
 
 See the [Supabase Data API security guide](https://supabase.com/docs/guides/api/securing-your-api) and the [n8n webhook documentation](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/).
 
@@ -54,7 +57,7 @@ The finder lists mapped fast chargers and provides neighbourhood searches, Shiva
 
 To add live charger and swap-station inventory, set `SURYAKRANTI_ENERGY_FEED_URL` to an authorised HTTPS JSON feed on the server. Set `SURYAKRANTI_ENERGY_FEED_TOKEN` when the feed requires a bearer token. The [feed schema](lib/services/energy-gateway.ts) accepts `{ "stations": [...] }` with a stable `id`, `kind` (`charger` or `swap`), `name`, `area`, `operator`, `connector`, `point` (`{ "lat": ..., "lng": ... }`), and an HTTPS operator `source` per station. Send an optional nonnegative `available` count with an ISO `observedAt` timestamp to show availability. Counts older than five minutes fall back to the operator link. The default showcase needs no feed.
 
-The carbon calculator uses an illustrative, versioned baseline-minus-project-minus-leakage scenario informed by [ACM0016 v6.1](https://cdm.unfccc.int/methodologies/DB/843N43AMQABLW2JVKINQ91F50B9UNC) and [TOOL18 v01.0](https://cdm.unfccc.int/Reference/catalogue/document?doc_id=000003602). The grid factors 0.675 and 0.727 kg CO₂/kWh are project assumptions for the default and sensitivity scenarios. Each application of the methodology needs the appropriate period, measured inputs and verification. App estimates and demo credits carry no independent verification or CCTS certification.
+The carbon calculator uses a versioned baseline-minus-project-minus-leakage scenario informed by [ACM0016 v6.1](https://cdm.unfccc.int/methodologies/DB/843N43AMQABLW2JVKINQ91F50B9UNC) and [TOOL18 v01.0](https://cdm.unfccc.int/Reference/catalogue/document?doc_id=000003602). The grid factors 0.675 and 0.727 kg CO₂/kWh are project assumptions for the default and sensitivity scenarios. Each application of the methodology needs the appropriate period, measured inputs and verification. App estimates and demo credits carry no independent verification or CCTS certification.
 
 For the optional Mappls India layer, set `NEXT_PUBLIC_MAPPLS_ACCESS_TOKEN` to a domain-restricted Mappls Web Maps token before building. Optional `NEXT_PUBLIC_MAPPLS_ELOCS` accepts a JSON object keyed by app destination IDs such as `hazratganj` and `rumi-darwaza`. Populate it with confirmed six-character Mappls pins. Cards with no configured pin link to the coordinates on Mappls. Mappls and Google navigation links work without configuring either variable. The embedded Mappls layer is subject to the account’s entitlements. [Mappls Web Maps SDK](https://developer.mappls.com/documentation/sdk/Web/Web%20JS/)
 
@@ -89,5 +92,5 @@ The build marker defaults to Next.js’s generated `.next/BUILD_ID`. Deployments
 
 - [Wallet and UPI gateway](lib/services/wallet-upi-gateway.ts) owns demo ledger, redemption, and checkout state.
 - [Sarvam gateway](lib/services/sarvam-ai-gateway.ts) keeps provider calls and credentials on the server.
-- [Sahayata gateway](lib/services/sahayata-gateway.ts) is the boundary for future station dispatch.
+- [Sahayata gateway](lib/services/sahayata-gateway.ts) owns local assistance passes. Hosted station requests use the Sahayata API.
 - [Service worker](public/sw.js) and [manifest](app/manifest.ts) provide the installable shell and opt-in updates.

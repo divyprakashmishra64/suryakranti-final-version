@@ -10,26 +10,23 @@ import { useSpokenText } from "@/components/ReadAloud";
 import { StatusMessage } from "@/components/Screen";
 import { formatDate, useI18n } from "@/lib/i18n";
 import { liftLabels } from "@/lib/services/network-readiness";
-import { nextSahayataStation, sahayataGateway, stationPreview, type TravelerProfile } from "@/lib/services/sahayata-gateway";
+import { nextSahayataStation, sahayataGateway, type TravelerProfile } from "@/lib/services/sahayata-gateway";
 import type { Station } from "@/lib/services/types";
-import { FacilityStatus } from "./DigitalPass";
 import { PreviewDialog } from "./PreviewDialog";
 
 function MobilityGuidance({ stationId }: { stationId: string }) {
   const { t, language } = useI18n();
   const snapshot = useStationReadiness();
   const reported = snapshot.source === "operator" ? snapshot.stations.find(({ station_id }) => station_id === stationId) : undefined;
-  const { lift, stairLift } = stationPreview(stationId);
   return <>
     <p className="muted">{t(reported?.observed_at ? "directory.reported" : "sahayata.practiceFacilities", {
       date: reported?.observed_at ? formatDate(reported.observed_at, language, true) : "",
     })}</p>
     <dl className="sahayata-facilities">
-    {([["lift", lift], ["stairLift", stairLift], ["ramp", "available"], ["berth", "available"]] as const)
-      .map(([field, status]) => <div key={field}>
-        <dt>{t(`sahayata.${field}`)}</dt><dd>{reported
-          ? field === "lift" && reported.observed_at && reported.lift_status !== "unknown" ? liftLabels[reported.lift_status] : t("directory.unknown")
-          : <FacilityStatus status={status} />}</dd>
+    {(["lift", "stairLift", "ramp", "berth"] as const).map((field) => <div key={field}>
+        <dt>{t(`sahayata.${field}`)}</dt>
+        <dd>{field === "lift" && reported?.observed_at && reported.lift_status !== "unknown"
+          ? liftLabels[reported.lift_status] : t("directory.unknown")}</dd>
       </div>)}
     </dl>
   </>;
@@ -37,9 +34,8 @@ function MobilityGuidance({ stationId }: { stationId: string }) {
 
 function VisionGuidance({ station }: { station: Station }) {
   const { t, language } = useI18n();
-  const { gate, platform } = stationPreview(station.id);
   const { speaking, unavailable, toggle } = useSpokenText(t("sahayata.spoken", {
-    station: stationName(station, language), gate, platform,
+    station: stationName(station, language),
   }));
 
   return <div className="sahayata-guidance-items">
@@ -67,7 +63,7 @@ function StaffChat() {
     setResult(undefined);
     try {
       await sahayataGateway.previewStaffMessage();
-      setMessage("");
+
       setResult("sent");
     } catch {
       setResult("error");

@@ -14,7 +14,7 @@ const profileIcons = { mobility: Accessibility, vision: EyeOff, hearing: EarOff 
 
 export default function AccessibilityScreen({ charbaghWheelchair, initialStation }: { charbaghWheelchair: boolean; initialStation?: string }) {
   const { t, sahayataAccessible, setPreferences } = useI18n();
-  const { id } = useRiderSession();
+  const { id, source } = useRiderSession();
   const [profile, setProfile] = useState<TravelerProfile>("mobility");
   const [stationId, setStation] = useState(initialStation ?? "hazratganj");
   const station = sahayataStations.find((item) => item.id === stationId) ?? sahayataStations[0];
@@ -47,7 +47,7 @@ export default function AccessibilityScreen({ charbaghWheelchair, initialStation
       </section>
       <div className="civic-bento sahayata-bento">
         <Booking riderId={id} profile={profile} setProfile={setProfile} stationId={station.id} setStation={setStation}
-          wheelchairPreset={charbaghWheelchair} />
+          wheelchairPreset={charbaghWheelchair} hosted={source === "hosted"} />
         <Guidance profile={profile} station={station} />
       </div>
     </div>

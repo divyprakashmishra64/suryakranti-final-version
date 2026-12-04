@@ -49,3 +49,36 @@ test("showcase staff routes require a separate cookie without granting hosted pr
   assert.equal(logout.status, 204);
   assert.ok(logout.headers.getSetCookie().some((header) => header.startsWith("suryakranti-showcase-staff=;") && /Max-Age=0/i.test(header)));
 });
+
+test("Air Mode derives the Metro leg server-side and rejects invalid feeder input", async () => {
+  const submit = (input, originHeader = origin) => get("/api/air-corridor", {
+    method: "POST", headers: { Origin: originHeader, "Content-Type": "application/json" }, body: JSON.stringify(input),
+  });
+  const valid = { destination: "charbagh", feeder: "bus", feederKm: 2 };
+  const response = await submit(valid);
+  assert.equal(response.status, 200);
+  const trip = await response.json();
+  assert.ok(trip.metroKm > 5 && trip.metroKm < 20);
+  assert.ok(trip.metroMinutes > 10);
+  assert.ok(trip.climate.netKg > 0 && trip.noxGrams > trip.pmGrams);
+  assert.equal((await submit({ ...valid, distanceKm: 500 })).status, 400);
+  assert.equal((await submit({ ...valid, feeder: "none" })).status, 400);
+  assert.equal((await submit({ ...valid, destination: "unknown" })).status, 400);
+  assert.equal((await submit(valid, "https://example.test")).status, 403);
+});
+
+test("public sessions cannot submit or change hosted dispatch and audit records", async () => {
+  const headers = { Origin: origin, "Content-Type": "application/json" };
+  assert.equal((await get("/api/sahayata", { method: "POST", headers, body: "{}" })).status, 401);
+  assert.equal((await get("/api/sahayata", { method: "PATCH", headers, body: "{}" })).status, 403);
+  assert.equal((await get("/api/dmrv", { method: "PATCH", headers, body: "{}" })).status, 403);
+  assert.equal((await get("/api/dmrv")).status, 401);
+});
+
+test("workspace short links preserve the existing destinations and station selection", async () => {
+  assert.equal((await get("/map?mode=air")).headers.get("location"), "/dashboard/map-hub?view=air");
+  assert.equal((await get("/discover")).headers.get("location"), "/dashboard/discover");
+  assert.equal((await get("/executor")).headers.get("location"), "/home/executor");
+  assert.equal((await get("/sahayata?station=charbagh&aid=wheelchair")).headers.get("location"),
+    "/dashboard/accessibility?station=charbagh&aid=wheelchair");
+});

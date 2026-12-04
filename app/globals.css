@@ -76,7 +76,6 @@ a:not([class]) { color: var(--primary-strong); text-decoration: underline; }
   inset-block: 65px auto;
   transform: rotate(180deg);
 }
-.app-shell.with-nav { padding-bottom: calc(95px + env(safe-area-inset-bottom)); }
 .topbar {
   border-bottom: 1px solid var(--line);
   background: var(--surface);
@@ -386,3 +385,14 @@ input:is([type="checkbox"],[type="radio"]) { width: 24px; height: 24px; accent-c
   .button:not(:disabled):not([aria-disabled="true"]):active { transform: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.audit-progress { display: block; width: 100%; height: 12px; margin-block: 8px; accent-color: var(--active-text); }
+.audit-ledger li { overflow-wrap: anywhere; }
+.audit-print-content { display: none; }
+@media print {
+  body:has(> .audit-print-content) > :not(.audit-print-content) { display: none !important; }
+  body > .audit-print-content { display: block; padding: 12mm; color: black; background: white; }
+}
+
+:root[data-sahayata="true"] { --line: color-mix(in srgb, var(--text) 48%, var(--surface)); --border-control: var(--line); --touch-target: 56px; }
+:root[data-sahayata="true"] .with-sidebar .dashboard-tabs a { min-height: 48px; }

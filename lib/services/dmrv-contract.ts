@@ -22,3 +22,19 @@ export type DmrvRecord = {
   receipt: DmrvReceipt | null;
   retry?: { attempts: number; nextAt: number };
 };
+
+const evidenceReference = z.object({
+  riderId: z.uuid(),
+  ticketCode: z.string().regex(/^[A-Z0-9][A-Z0-9_-]{3,79}$/),
+});
+
+export const journeyEvidence = z.discriminatedUnion("status", [
+  evidenceReference.extend({ status: z.literal("held") }).strict(),
+  evidenceReference.extend({
+    status: z.literal("verified"),
+    originStationId: z.string().regex(/^[a-z][a-z-]{2,30}$/),
+    destinationStationId: z.string().regex(/^[a-z][a-z-]{2,30}$/),
+    durationMin: z.number().int().min(3).max(180),
+    feederKm: z.number().min(0).max(15),
+  }).strict(),
+]);

@@ -1,5 +1,6 @@
 import type { Language } from "../i18n";
 import { trips } from "./index";
+import { hostedLeaderboard, type LeaderboardUpdate } from "./leaderboard-contract";
 import { editSample, readSample } from "./store";
 
 export const sampleWeeklySavings = [1.6, 2.1, 1.7, 2.8, 2.3, 2.5, 1.2] as const;
@@ -26,11 +27,13 @@ export type DashboardData = {
   isSample: boolean;
   canParticipate: boolean;
   participating: boolean;
+  inviteCode?: string | null;
+  weekly?: { values: number[]; timestamp: number };
   impact: {
     streakDays: number;
     savedKg: number;
     activeTrips: number;
-    treeEquivalent: number;
+    treeEquivalent?: number;
   };
   members: LeaderboardMember[];
   drives: PlantingDrive[];
@@ -64,15 +67,31 @@ const drives: PlantingDrive[] = [
   },
 ];
 
-// Keep the sample store behind the same interface a future authenticated API can implement.
+export async function loadHostedDashboard(riderId: string, update?: LeaderboardUpdate): Promise<DashboardData> {
+  const [response, openTrip] = await Promise.all([
+    fetch("/api/leaderboard", {
+      cache: "no-store", signal: AbortSignal.timeout(15_000),
+      ...(update && { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(update) }),
+    }),
+    trips.getOpen(riderId),
+  ]);
+  if (!response.ok) throw new Error("Leaderboard is unavailable");
+  const board = hostedLeaderboard.parse(await response.json());
+  return {
+    isSample: false, canParticipate: true, participating: board.inviteCode !== null, inviteCode: board.inviteCode,
+    impact: { savedKg: board.savedKg, streakDays: board.streakDays, activeTrips: openTrip ? 1 : 0 },
+    weekly: { values: board.weekly, timestamp: board.timestamp }, members: board.members, drives: [],
+  };
+}
+
 export const dashboardGateway: DashboardGateway = {
   async load(riderId) {
     const [openTrip, preferences] = await Promise.all([
       trips.getOpen(riderId),
       readSample((state, now) => {
         const rider = state.sessions.rider;
-        if (rider?.id !== riderId || Date.parse(rider.expiresAt) <= now) throw new Error("Rider session expired");
-        const canParticipate = rider.source !== "hosted";
+        if (rider?.id !== riderId || rider.source === "hosted" || Date.parse(rider.expiresAt) <= now) throw new Error("Showcase rider session required");
+        const canParticipate = true;
         return {
           canParticipate,
           participating: canParticipate && state.dashboardLeaderboardOptIn?.[riderId] === true,
@@ -107,7 +126,7 @@ export const dashboardGateway: DashboardGateway = {
   setCheer(riderId, memberId, cheered) {
     return editSample((state, now) => {
       const session = state.sessions.rider;
-      if (session?.id !== riderId || Date.parse(session.expiresAt) <= now || !peers.some(({ id }) => id === memberId)) {
+      if (session?.id !== riderId || session.source === "hosted" || Date.parse(session.expiresAt) <= now || !peers.some(({ id }) => id === memberId)) {
         throw new Error("Cheer unavailable");
       }
       const entries = state.dashboardCheers ??= {};

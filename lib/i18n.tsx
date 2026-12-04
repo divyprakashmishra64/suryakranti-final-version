@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { navigationMessages } from "./messages/navigation";
 import { coreMessages } from "./messages/core";
 import { tripMessages } from "./messages/trips";
 import { adminMessages } from "./messages/admin";
@@ -83,7 +84,7 @@ export function formatDate(iso: string, language: Language, time = false) {
 
 function messagesFor(language: Language): Record<string, string> {
   return {
-    ...coreMessages[language], ...tripMessages[language], ...adminMessages[language],
+    ...navigationMessages[language], ...coreMessages[language], ...tripMessages[language], ...adminMessages[language],
     ...authMessages[language], ...dashboardMessages[language], ...mapHubMessages[language], ...rideConnectMessages[language],
     ...sahayataMessages[language], ...walletMessages[language],
   };
@@ -111,6 +112,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = preferences.language;
     document.documentElement.dataset.textSize = preferences.textSize;
     document.documentElement.dataset.contrast = String(preferences.contrast);
+    document.documentElement.dataset.sahayata = String(preferences.sahayataAccessible);
   }, [preferences]);
   return <I18n.Provider value={makeContext(preferences)}>{children}</I18n.Provider>;
 }

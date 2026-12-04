@@ -10,6 +10,9 @@ import { mappedStations } from "@/lib/services/map-gateway";
 
 export function GovernanceDrawer({ hosted }: { hosted: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [retry, setRetry] = useState(0);
+  const [reviewing, setReviewing] = useState<string>();
+  const [reviewStatus, setReviewStatus] = useState("");
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<{ data?: GovernanceSnapshot; failure?: boolean }>();
 
@@ -31,7 +34,22 @@ export function GovernanceDrawer({ hosted }: { hosted: boolean }) {
     }
     void read();
     return () => controller.abort();
-  }, [hosted, open]);
+  }, [hosted, open, retry]);
+
+  async function recheck(auditId: string) {
+    setReviewing(auditId);
+    setReviewStatus("");
+    try {
+      const response = await fetch("/api/dmrv", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ auditId }),
+      });
+      if (response.ok) {
+        setReviewStatus("Ticket evidence verified. The rider ledger has been updated.");
+        setRetry((count) => count + 1);
+      } else setReviewStatus(response.status === 409 ? "The ticket still needs review." : "The verifier could not confirm the ticket.");
+    } catch { setReviewStatus("The verifier is unavailable."); }
+    finally { setReviewing(undefined); }
+  }
 
   const batch = state?.data;
   const tonnes = batch ? batch.totalKg / 1000 : 0;
@@ -55,9 +73,11 @@ export function GovernanceDrawer({ hosted }: { hosted: boolean }) {
           <p className="muted">Batch progress tracks activity awaiting the applicable audit and credit issuance process.</p>
         </section>
         <section className="panel stack-tight">
-          <h3>Held for Review</h3>
+          <h3>Held for Review</h3>{reviewStatus && <p role="status">{reviewStatus}</p>}
           {batch.held.length ? <ul className="auth-network-list">
-            {batch.held.map((item) => <li key={item.id}><code>{item.id}</code><span>{item.context}</span></li>)}
+            {batch.held.map((item) => <li key={item.id}><code>{item.id}</code><span>{item.context}</span>
+              {hosted && <BigButton variant="secondary" disabled={Boolean(reviewing)} onClick={() => void recheck(item.id)}>Recheck ticket</BigButton>}
+            </li>)}
           </ul> : <p>No held trips.</p>}
         </section>
         <section className="panel stack-tight">

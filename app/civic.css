@@ -261,8 +261,6 @@
   .app-shell .bottom-nav { gap: 1px; }
   .app-shell .bottom-nav :is(a, button) { padding-inline: 3px; font-size: .72rem; }
   .topbar .topbar-links { gap: 4px; }
-  .with-nav .topbar .topbar-links { width: 100%; flex-wrap: nowrap; }
-  .with-nav .topbar .topbar-sahayak { flex: 1 1 auto; min-width: 0; justify-content: flex-start; text-align: left; line-height: 1.25; }
   .topbar .topbar-notifications { min-width: 44px; min-height: 44px; }
   .topbar .topbar-notifications span { display: none; }
 }

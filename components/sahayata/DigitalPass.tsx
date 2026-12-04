@@ -1,20 +1,12 @@
 "use client";
 
-import { CircleCheck, Info, Share2, TicketCheck } from "lucide-react";
+import { Share2, TicketCheck } from "lucide-react";
 import { useId, useState, type Ref } from "react";
 import { BigButton } from "@/components/BigButton";
 import { Card } from "@/components/Card";
 import { stationName } from "@/components/map-hub/map-copy";
 import { formatDate, useI18n } from "@/lib/i18n";
 import { sahayataStations, type SahayataPass } from "@/lib/services/sahayata-gateway";
-
-export function FacilityStatus({ status }: { status: SahayataPass["lift"] }) {
-  const { t } = useI18n();
-  const Icon = status === "available" ? CircleCheck : Info;
-  return <span className="sahayata-facility-status" data-status={status}><Icon size={17} aria-hidden="true" />
-    {t(`sahayata.${status}`)}
-  </span>;
-}
 
 export function DigitalPass({ pass, headingRef }: { pass: SahayataPass; headingRef: Ref<HTMLHeadingElement> }) {
   const { t, language } = useI18n();
@@ -27,8 +19,7 @@ export function DigitalPass({ pass, headingRef }: { pass: SahayataPass; headingR
   const time = formatDate(pass.arrival, language, true);
   const summary = [
     `${t("sahayata.pass")} · ${t("sahayata.demo")}`, pass.id, `${name} · ${time} (IST)`,
-    `${t("sahayata.attendant")} – ${pass.attendant}`, `${t("sahayata.gate")} – ${pass.gate}`,
-    `${t("sahayata.lift")} – ${t(`sahayata.${pass.lift}`)}`,
+    t("sahayata.practiceOnly"),
   ].join("\n");
 
   async function shareSummary() {
@@ -56,11 +47,7 @@ export function DigitalPass({ pass, headingRef }: { pass: SahayataPass; headingR
       </div>
       <span className="sahayata-pass-id">{pass.id}</span>
     </header>
-    <dl className="sahayata-pass-details">
-      <div><dt>{t("sahayata.attendant")}</dt><dd>{pass.attendant}</dd></div>
-      <div><dt>{t("sahayata.gate")}</dt><dd>{pass.gate}</dd></div>
-      <div><dt>{t("sahayata.lift")}</dt><dd><FacilityStatus status={pass.lift} /></dd></div>
-    </dl>
+    <p>{t("sahayata.practiceOnly")}</p>
     <label className="sahayata-toggle">
       <input type="checkbox" role="switch" checked={share} onChange={(event) => {
         setShare(event.currentTarget.checked);

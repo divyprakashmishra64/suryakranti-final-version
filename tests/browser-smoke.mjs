@@ -187,8 +187,79 @@ try {
   }
   await login("rider");
 
+  phase = "desktop navigation rail and journey shortcuts";
+  await viewport(1366, 900);
+  await go("/home", `${element(".left-sidebar [aria-current='page']")}?.getAttribute('href') === '/home'`);
+  assert.equal(await evaluate(`${element(".left-sidebar")}.getBoundingClientRect().width`), 260);
+  assert.match(await content(".left-sidebar [lang=ur]"), /نوابوں کا شہر/);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.left-sidebar .workspace-links a')].map(link => link.getAttribute('href'))"),
+    ["/sahayata", "/home#journey-planner", "/map", "/home#log-trip", "/map?mode=air", "/home", "/dashboard/wallet", "/discover"]);
+  await click(".left-sidebar .workspace-icon-button");
+  await waitFor(`${element(".left-sidebar")}.getBoundingClientRect().width === 76`);
+  await click(".left-sidebar .workspace-icon-button");
+  await waitFor(`${element(".left-sidebar")}.getBoundingClientRect().width === 260`);
+  await click(".left-sidebar a[href='/home#log-trip']");
+  await waitFor(`location.hash === '#log-trip' && ${element("#log-trip")}?.getAttribute('href') === '/scan'`);
+  await waitFor(`${element(".left-sidebar [aria-current='location']")}?.getAttribute('href') === '/home#log-trip'`);
+  await click(".left-sidebar a[href='/home#journey-planner']");
+  await waitFor(`location.hash === '#journey-planner' && ${element("#journey-planner")}?.getAttribute('href') === '/map'`);
+  await waitFor(`${element(".left-sidebar [aria-current='location']")}?.getAttribute('href') === '/home#journey-planner'`);
+  await click(".left-sidebar a[href='/map']");
+  await locationReady("/map", element(".journey-controls"));
+
+  phase = "mobile navigation, settings and role selection";
+  await viewport(390, 844);
+  await go("/home", `${element(".civic-home")} && ${element(".workspace-header .workspace-menu")}`);
+  assert.equal(await evaluate(`Boolean(${element(".bottom-nav")})`), false);
+  const menu = "#workspace-navigation";
+  const settings = "#workspace-settings";
+  const openDrawer = () => evaluate(`${element(".workspace-menu")}.focus(); ${element(".workspace-menu")}.click()`);
+  const dismissDialog = async () => { await press("keyDown", "Escape"); await press("keyUp", "Escape"); };
+  await openDrawer();
+  await waitFor(`${element(menu)}?.open`);
+  await dismissDialog();
+  await waitFor(`!${element(menu)}.open && document.activeElement === ${element(".workspace-menu")}`);
+  await openDrawer();
+  await waitFor(`${element(menu)}?.open && ${element(menu)}.getBoundingClientRect().left === 0`);
+  await call("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, x: 385, y: 90 });
+  await call("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, x: 385, y: 90 });
+  await waitFor(`!${element(menu)}.open`);
+  await openDrawer();
+  await click(`${menu} .workspace-settings-button`);
+  await waitFor(`${element(settings)}?.open && !${element(menu)}.open`);
+  assert.match(await content(`${settings} .workspace-profile`), /Aarohi/);
+  assert.equal(await evaluate(`${element(`${settings} .workspace-role-change`)}.getAttribute('href')`), "/auth?role=executor");
+  await change(`${settings} select`, "awa");
+  await waitFor("document.documentElement.lang === 'awa'");
+  await change(`${settings} select`, "en");
+  await waitFor("document.documentElement.lang === 'en'");
+  await click(`${settings} [role=switch]:first-of-type`);
+  await waitFor("document.documentElement.dataset.sahayata === 'true'");
+  assert.ok(await evaluate(`${element(`${settings} [role=switch]`)}.getBoundingClientRect().height >= 48`));
+  await click(`${settings} [role=switch]:first-of-type`);
+  await waitFor("document.documentElement.dataset.sahayata === 'false'");
+  await click(`${settings} [role=switch]:last-of-type`);
+  await waitFor(`${element(`${settings} [role=switch]:last-of-type`)}.getAttribute('aria-checked') === 'true'`);
+  await click(`${settings} [role=switch]:last-of-type`);
+  await dismissDialog();
+  await waitFor(`!${element(settings)}.open`);
+
+  phase = "floating shortcut order and keyboard dismissal";
+  const quickTrigger = ".workspace-quick-trigger";
+  const quick = "#workspace-quick-links";
+  await waitFor(element(quickTrigger));
+  assert.equal(await evaluate(`${element(quick)}.hidden`), true);
+  await evaluate(`${element(quickTrigger)}.focus(); ${element(quickTrigger)}.click()`);
+  await waitFor(`!${element(quick)}.hidden`);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('#workspace-quick-links a')].map(link => link.getAttribute('href'))"),
+    ["/sahayata", "/home#journey-planner", "/home#log-trip", "/map?mode=air", "/dashboard/wallet"]);
+  assert.ok(await evaluate("[...document.querySelectorAll('.workspace-quick-trigger, #workspace-quick-links a')].every(control => control.getBoundingClientRect().height >= 44)"));
+  await dismissDialog();
+  await waitFor(`${element(quick)}.hidden && document.activeElement === ${element(quickTrigger)}`);
+
   phase = "smart search and station map";
   await viewport(390, 844);
+  await locationReady("/home", element("#commuter-search-input"));
   await change("#commuter-search-input", "Hazrtganj");
   await waitFor(`${element(".commuter-search-results a[href='/map?station=hazratganj']")}`);
   await evaluate(`${element("#commuter-search-input")}.focus()`);
@@ -226,12 +297,12 @@ try {
   }
   await waitFor(element(".wallet-qr-code"));
   assert.equal(await evaluate("[...document.querySelectorAll('.wallet-checkout a[href]')].every((link) => !link.href.startsWith('upi:'))"), true);
-  await button("Cancel preview", ".wallet-checkout");
+  await button("Cancel estimate", ".wallet-checkout");
   await waitFor(`!${element(".wallet-qr-code")} && ${element(".wallet-checkout")}?.textContent.includes('Your balance is unchanged')`);
   await change("#wallet-upi-id", "demo@upi");
   await click(".wallet-checkout-form button[type=submit]");
   await waitFor(element(".wallet-qr-code"));
-  await button("Finish practice checkout", ".wallet-checkout");
+  await button("Save payment estimate", ".wallet-checkout");
   await waitFor(`${element(".wallet-checkout")}?.textContent.includes('no money sent')`);
 
   phase = "Live Map GPS consent and Discover";
@@ -260,12 +331,22 @@ try {
 
   phase = "Sahayata and Surya Sahayak";
   await go("/dashboard/accessibility?station=charbagh&aid=wheelchair", `${element("#sahayata-station")}?.value === 'charbagh'`);
+  await waitFor(`${element(quickTrigger)} && ${element(".workspace-emergency")}`);
+  assert.ok(await evaluate(`${element(quickTrigger)}.getBoundingClientRect().bottom <= ${element(".workspace-emergency")}.getBoundingClientRect().top`));
+  await click(".sahayata-view input");
+  await waitFor("document.documentElement.dataset.sahayata === 'true'");
+  await click(quickTrigger);
+  await waitFor(`!${element(quick)}.hidden`);
+  assert.ok(await evaluate("[...document.querySelectorAll('.workspace-quick-trigger, #workspace-quick-links a')].every(control => control.getBoundingClientRect().height >= 48)"));
+  await dismissDialog();
+  await click(".sahayata-view input");
+  await waitFor("document.documentElement.dataset.sahayata === 'false'");
   await change("#sahayata-arrival", "2030-10-24T14:00");
   await click(".sahayata-book-submit");
   await waitFor(`${element(".sahayata-pass")}?.textContent.includes('SAH-')`);
-  await waitFor(`${element(".sahayata-history")}?.textContent.includes('Practice only')`, "new practice pass appears in history");
+  await waitFor(`${element(".sahayata-history")}?.textContent.includes('Saved on this device')`, "new practice pass appears in history");
   await click(".sahayata-history summary");
-  await button("Cancel practice pass", ".sahayata-history");
+  await button("Cancel saved pass", ".sahayata-history");
   await waitFor(`${element(".sahayata-history")}?.textContent.includes('Cancelled on this device')`);
   await click(".topbar-sahayak");
   await waitFor(`${element(".surya-dialog")}?.open`);
@@ -275,6 +356,36 @@ try {
   await press("keyDown", "Escape");
   await press("keyUp", "Escape");
   await waitFor(`!${element(".surya-dialog")}.open`);
+
+  phase = "airport transfer and clean-air estimates";
+  await click(quickTrigger);
+  await waitFor(`!${element(quick)}.hidden`);
+  await click(`${quick} a[href="/map?mode=air"]`);
+  await locationReady("/dashboard/map-hub?view=air", "document.body.textContent.includes('CCS Airport · Air to Metro')");
+  await waitFor(`${element(quick)}?.hidden`);
+  await waitFor("document.body.textContent.includes('Terminal 3') && document.body.textContent.includes('East–West · Approved')");
+  await waitFor("document.body.textContent.includes('No current report')");
+  await change(".air-fields label:nth-of-type(3) select", "bus");
+  await waitFor("document.querySelector('.air-fields input[type=number]')");
+  await change(".air-fields input[type=number]", "4");
+  await waitFor("document.querySelector('.air-fields input[type=number]')?.value === '4'");
+  await openDrawer();
+  await waitFor(`${element(menu)}?.open`);
+  assert.equal(await evaluate(`${element(`${menu} [aria-current=page]`)}.getAttribute('href')`), "/map?mode=air");
+  await change(`${menu} select`, "hi");
+  await waitFor("document.documentElement.lang === 'hi' && document.body.textContent.includes('शुद्ध हवा')");
+  await change(`${menu} select`, "en");
+  await waitFor("document.documentElement.lang === 'en'");
+  await dismissDialog();
+  await go("/station-map?station=ccs-airport", "document.querySelector('.station-row[open]')?.textContent.includes('CCS Airport')");
+
+  phase = "wallet trip receipts and milestone";
+  await go("/dashboard/wallet", element(".audit-ledger progress"));
+  assert.equal(await evaluate("document.querySelector('.audit-ledger progress').max"), 1000);
+  assert.match(await content(".audit-ledger"), new RegExp(acceptance));
+  await evaluate("window.print = () => { document.documentElement.dataset.printed = document.querySelector('body > .audit-print-content')?.textContent ?? ''; window.dispatchEvent(new Event('afterprint')); }");
+  await button("Print receipt", ".audit-ledger");
+  await waitFor("document.documentElement.dataset.printed?.includes('MRV-')");
 
   phase = "wallet, settings, software update and offline fallback";
   await go("/dashboard/wallet?tab=ev", element("#ev-finder"));
@@ -310,6 +421,13 @@ try {
     await go(route);
     if (!await evaluate("document.documentElement.scrollWidth <= innerWidth + 1")) overflows.push(route);
   }
+  await viewport(1024, 800);
+  for (const path of ["/home", "/map", "/dashboard/map-hub?view=air", "/dashboard/discover", "/dashboard/accessibility", "/dashboard/wallet", "/home/executor"]) {
+    phase = `desktop workspace ${path}`;
+    await go(path, `${element("main h1")} && ${element(".left-sidebar [aria-current]")}`);
+    if (!await evaluate("document.documentElement.scrollWidth <= innerWidth + 1")) overflows.push(`${path} (desktop)`);
+  }
+  await viewport(390, 844);
   phase = "logout and session recovery";
   await go("/settings", element("#text-size"));
   await button("Log out");
@@ -326,6 +444,92 @@ try {
   await call("Page.navigate", { url: origin + "/home" });
   await locationReady("/session-expired", element(".auth-screen"));
   await login("rider");
+
+  phase = "settings drawer sign-out";
+  await waitFor(element(".workspace-menu"));
+  await openDrawer();
+  await waitFor(`${element(menu)}?.open`);
+  await click(`${menu} .workspace-settings-button`);
+  await waitFor(`${element(settings)}?.open`);
+  await button("Sign out", settings);
+  await locationReady("/auth", element(".auth-screen"));
+
+  const hostedOrigin = process.env.SURYAKRANTI_TEST_HOSTED_ORIGIN;
+  if (hostedOrigin) {
+    const hosted = new URL(hostedOrigin);
+    assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(hosted.hostname) && hosted.origin !== origin,
+      "Use a separate loopback origin for the hosted fixture.");
+    phase = "hosted browser sign-in and session revalidation";
+    await call("Page.navigate", { url: hosted.origin + "/auth" });
+    await waitFor(`location.origin === ${quote(hosted.origin)} && ${element(".auth-submit")}?.disabled === false`);
+    assert.equal(await evaluate(`Boolean(${element("#auth-tab-demo")})`), false);
+    assert.ok(await evaluate(`${element(".auth-card")}.getBoundingClientRect().top < ${element(".auth-context")}.getBoundingClientRect().top`));
+    await click("#auth-tab-email");
+    await button("Sign in with a password");
+    await waitFor(element("#auth-panel-email input[name=identifier]"));
+    await change("#auth-panel-email input[name=identifier]", "rider@example.test");
+    await change("#auth-panel-email input[name=password]", "local-fixture-password");
+    await click("#auth-panel-email button[type=submit]");
+    await locationReady("/home", element(".balance-card"));
+    phase = "hosted friends leaderboard";
+    await call("Page.navigate", { url: hosted.origin + "/dashboard/leaderboard" });
+    await locationReady("/dashboard/leaderboard", element("input[name=nickname]"));
+    assert.equal(await evaluate("document.querySelectorAll('.dashboard-ranks li').length"), 0);
+    await change("input[name=nickname]", "Aarohi");
+    await button("Join friends leaderboard");
+    await waitFor(element(".dashboard-row[data-self=true]"));
+    await call("Page.reload");
+    await locationReady("/dashboard/leaderboard", element(".dashboard-row[data-self=true]"));
+    await button("Leave and clear friend connections");
+    await waitFor(element("input[name=nickname]"));
+    phase = "hosted session revalidation";
+    await call("Page.navigate", { url: hosted.origin + "/home" });
+    await locationReady("/home", element(".balance-card"));
+    const key = "suryakanti.sample-state.v1";
+    assert.doesNotMatch(await evaluate(`document.cookie + localStorage.getItem(${quote(key)})`), /suryakranti-session=|never-return-to-browser|fixture\./);
+    await evaluate(`localStorage.removeItem(${quote(key)})`);
+    await call("Page.reload");
+    await locationReady("/home", element(".balance-card"));
+    await waitFor(`JSON.parse(localStorage.getItem(${quote(key)}))?.sessions?.rider?.source === "hosted"`);
+    assert.equal(await evaluate(`(async () => (await fetch("/api/session", { method: "DELETE" })).status)()`), 204);
+    await evaluate("window.dispatchEvent(new Event('focus'))");
+    await locationReady("/auth", element(".auth-screen"));
+    assert.equal(await evaluate(`JSON.parse(localStorage.getItem(${quote(key)}))?.sessions?.rider ?? null`), null);
+    if (await evaluate(`${element("#auth-panel-phone")}?.querySelector('input[name=password]') === null`)) {
+      phase = "hosted phone code sign-in";
+      const signup = process.env.SURYAKRANTI_TEST_SIGNUP === "1";
+      await change("#auth-panel-phone input[name=identifier]", signup ? "9000000001" : "9000000000");
+      await button("Send OTP");
+      await waitFor(element("#auth-panel-phone input[name=code]"));
+      assert.ok(await evaluate(`${element("#auth-panel-phone .auth-code-actions button:last-child")}.disabled`));
+      await change("#auth-panel-phone input[name=code]", "382519");
+      await button("Verify and sign in");
+      if (signup) {
+        phase = "first-time commuter profile";
+        await locationReady("/onboarding", `${element(".auth-onboarding .auth-submit")}?.disabled === false`);
+        await call("Page.reload");
+        await locationReady("/onboarding", `${element(".auth-onboarding .auth-submit")}?.disabled === false`);
+        await change("#commuter-name", "New Commuter");
+        await change("#commuter-station", "alambagh");
+        await click(".auth-password-choice input");
+        await change("#commuter-password", "Fixture Commuter Pass 42!");
+        await change("#commuter-password-confirm", "Fixture Commuter Pass 42!");
+        await button("Save and continue");
+        await locationReady("/home", element(".balance-card"));
+        await call("Page.navigate", { url: hosted.origin + "/map" });
+        await locationReady("/map", element(".journey-controls select"));
+        assert.equal(await evaluate(`${element(".journey-controls select")}.value`), "alambagh");
+        assert.equal(await evaluate(`(async () => (await fetch("/api/session", { method: "DELETE" })).status)()`), 204);
+        await evaluate("window.dispatchEvent(new Event('focus'))");
+        await locationReady("/auth", `${element(".auth-submit")}?.disabled === false`);
+        await button("Sign in with a password");
+        await change("#auth-panel-phone input[name=identifier]", "9000000001");
+        await change("#auth-panel-phone input[name=password]", "Fixture Commuter Pass 42!");
+        await click("#auth-panel-phone button[type=submit]");
+      }
+      await locationReady("/home", element(".balance-card"));
+    }
+  }
 
   assert.ok(tiles > 0 && directions > 0, "Browser used mocked OpenStreetMap and OSRM responses.");
   assert.deepEqual(exceptions, [], "Browser runtime exceptions");

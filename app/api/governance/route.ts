@@ -1,20 +1,19 @@
-import { z } from "zod";
 import { governanceSnapshot } from "@/lib/services/governance-contract";
 import { hostedIdentity } from "@/lib/services/hosted-supabase";
+import { apiError, readJson } from "@/lib/services/server-request";
 
 export async function GET() {
   const identity = await hostedIdentity();
-  if (!identity?.executor) return new Response(null, { status: 403 });
+  if (!identity?.executor) return apiError(403);
   const { config, token } = identity;
   try {
-    const url = new URL("/rest/v1/suryakranti_acva_snapshot", config.origin);
-    url.search = new URLSearchParams({ select: "totalKg,accepted,held,dispatches", limit: "1" }).toString();
+    const url = new URL("/rest/v1/rpc/carbon_governance_snapshot", config.origin);
     const response = await fetch(url, {
-      headers: { apikey: config.key, Authorization: "Bearer " + token, Accept: "application/json" },
+      headers: { apikey: config.key, Authorization: "Bearer " + token },
       signal: AbortSignal.timeout(3500), cache: "no-store", redirect: "error",
     });
-    const [snapshot] = response.ok ? z.array(governanceSnapshot).max(1).parse(await response.json()) : [];
-    if (!snapshot) return new Response(null, { status: 503 });
+    if (!response.ok) return apiError(503);
+    const snapshot = governanceSnapshot.parse(await readJson(response, 40_000));
     return Response.json(snapshot, { headers: { "Cache-Control": "no-store" } });
-  } catch { return new Response(null, { status: 503 }); }
+  } catch { return apiError(503); }
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const energyAreas = ["Gomti Nagar", "Charbagh", "Alambagh", "Hazratganj", "Indira Nagar", "Munshipulia", "Rajajipuram"] as const;
+export const energyAreas = ["Gomti Nagar", "Charbagh", "Alambagh", "Hazratganj", "Indira Nagar", "Munshipulia", "Amausi / CCS Airport", "Rajajipuram"] as const;
 
 const station = z.object({
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(55),

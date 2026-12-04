@@ -196,6 +196,9 @@
 .dashboard-cheer.button[aria-disabled="true"] { cursor: wait; }
 .dashboard-feedback { font-size: .75rem; }
 .dashboard-cheer-error { margin-top: 5px; color: var(--error-text); }
+.dashboard-friend-actions { min-width: 0; display: grid; justify-items: stretch; }
+.dashboard-friend-actions .dashboard-invite-button { justify-content: center; overflow-wrap: anywhere; font-size: .7rem; }
+.dashboard-rider-name { overflow-wrap: anywhere; }
 
 .dashboard-planting.panel-glass {
   position: relative;

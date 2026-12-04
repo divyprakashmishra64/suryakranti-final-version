@@ -1,13 +1,14 @@
 "use client";
 
 import { Check, Heart, UserRoundPlus } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { BigButton } from "@/components/BigButton";
 import { Card } from "@/components/Card";
 import { localeFor, useI18n } from "@/lib/i18n";
 import type { LeaderboardMember } from "@/lib/services/dashboard-gateway";
+import { leaderboardUpdate, type LeaderboardUpdate } from "@/lib/services/leaderboard-contract";
 
-function InviteFriends() {
+function InviteFriends({ code }: { code?: string }) {
   const { t } = useI18n();
   const [invite, setInvite] = useState<{ state: "copied" } | { state: "manual"; url: string }>();
   const [busy, setBusy] = useState(false);
@@ -15,13 +16,14 @@ function InviteFriends() {
 
   async function shareInvite() {
     if (busy) return;
-    const url = new URL("/", window.location.origin).href;
+    const url = new URL(code ? "/dashboard/leaderboard" : "/", window.location.origin).href;
+    const text = code ? t("dashboard.shareCode", { code }) : t("dashboard.inviteText");
     setBusy(true);
     setInvite(undefined);
     try {
       if (navigator.share) {
         try {
-          await navigator.share({ title: t("app.name"), text: t("dashboard.inviteText"), url });
+          await navigator.share({ title: t("app.name"), text, url });
           return;
         } catch (error) {
           if (error instanceof DOMException && error.name === "AbortError") return;
@@ -29,14 +31,14 @@ function InviteFriends() {
       }
       if (navigator.clipboard) {
         try {
-          await navigator.clipboard.writeText(url);
+          await navigator.clipboard.writeText(code ?? url);
           setInvite({ state: "copied" });
           return;
         } catch {
           // Offer a selectable link if the browser denies clipboard access.
         }
       }
-      setInvite({ state: "manual", url });
+      setInvite({ state: "manual", url: code ?? url });
     } finally {
       setBusy(false);
     }
@@ -46,10 +48,10 @@ function InviteFriends() {
     <button type="button" className="dashboard-invite-button" aria-disabled={busy} onClick={shareInvite}>
       <UserRoundPlus size={17} aria-hidden="true" /> {t("dashboard.invite")}
     </button>
-    {invite?.state === "copied" && <p className="dashboard-feedback" role="status">{t("dashboard.copied")}</p>}
+    {invite?.state === "copied" && <p className="dashboard-feedback" role="status">{t(code ? "dashboard.codeCopied" : "dashboard.copied")}</p>}
     {invite?.state === "manual" && <div className="field dashboard-invite-field">
-      <label htmlFor={fieldId}>{t("dashboard.inviteLink")}</label>
-      <input id={fieldId} type="url" value={invite.url} readOnly onFocus={(event) => event.currentTarget.select()} />
+      <label htmlFor={fieldId}>{t(code ? "dashboard.friendCode" : "dashboard.inviteLink")}</label>
+      <input id={fieldId} type={code ? "text" : "url"} value={invite.url} readOnly onFocus={(event) => event.currentTarget.select()} />
     </div>}
   </div>;
 }
@@ -85,18 +87,49 @@ function CheerButton({ member, setCheer }: {
   </div>;
 }
 
-export function FriendsLeaderboard({ members, participating, setCheer, setParticipation }: {
+export function FriendsLeaderboard({ members, participating, setCheer, setParticipation, inviteCode, updateFriends }: {
   members: LeaderboardMember[];
   participating: boolean;
   setCheer: (memberId: string, cheered: boolean) => Promise<void>;
   setParticipation?: (participating: boolean) => Promise<void>;
+  inviteCode?: string | null;
+  updateFriends?: (update: LeaderboardUpdate) => Promise<void>;
 }) {
   const { t, language } = useI18n();
   const numbers = new Intl.NumberFormat(localeFor(language));
   const ranked = [...members].sort((first, second) => second.credits - first.credits);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [friendFeedback, setFriendFeedback] = useState<{ key: string; error?: boolean }>();
   const participationHintId = useId();
+  const friendFieldId = useId();
+
+  async function changeFriends(update: LeaderboardUpdate) {
+    if (!updateFriends || busy) return false;
+    setBusy(true);
+    setFriendFeedback(undefined);
+    try {
+      await updateFriends(update);
+      if (update.operation === "connect") setFriendFeedback({ key: "dashboard.friendAdded" });
+      return true;
+    } catch {
+      setFriendFeedback({ key: update.operation === "connect" ? "dashboard.friendConnectError" : "app.error", error: true });
+      return false;
+    } finally { setBusy(false); }
+  }
+
+  async function submitFriendForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const parsed = leaderboardUpdate.safeParse(inviteCode ? { operation: "connect", target: String(data.get("invite") ?? "").trim() }
+      : { operation: "join", nickname: data.get("nickname") });
+    if (!parsed.success) {
+      setFriendFeedback({ key: inviteCode ? "dashboard.invalidCode" : "dashboard.invalidNickname", error: true });
+      return;
+    }
+    if (await changeFriends(parsed.data)) form.reset();
+  }
 
   async function toggleParticipation(checked: boolean) {
     if (!setParticipation || busy) return;
@@ -111,9 +144,9 @@ export function FriendsLeaderboard({ members, participating, setCheer, setPartic
     <div className="dashboard-friends-header">
       <div>
         <h2 id="friends-heading">{t("dashboard.friends")}</h2>
-        <p>{t("dashboard.week")}</p>
+        <p>{t(updateFriends ? "dashboard.verifiedWeek" : "dashboard.week")}</p>
       </div>
-      <InviteFriends />
+      {(!updateFriends || inviteCode) && <InviteFriends code={inviteCode ?? undefined} />}
     </div>
     {setParticipation && <div className="dashboard-participation">
       <label className="check-row"><input type="checkbox" checked={participating} disabled={busy}
@@ -123,7 +156,25 @@ export function FriendsLeaderboard({ members, participating, setCheer, setPartic
       <p id={participationHintId} className="muted">{t("dashboard.participationHint")}</p>
       {failed && <p className="dashboard-feedback" role="alert">{t("app.error")}</p>}
     </div>}
-    {ranked.length === 0 ? <p className="muted">{t("dashboard.empty")}</p> :
+    {updateFriends && <div className="dashboard-participation">
+      <p className="muted" id={participationHintId}>{t(inviteCode ? "dashboard.friendCodeHint" : "dashboard.joinHint")}</p>
+      <form key={inviteCode ? "connect" : "join"} className="stack" method="post" onSubmit={submitFriendForm}>
+        <div className="field">
+          <label htmlFor={friendFieldId}>{t(inviteCode ? "dashboard.friendCode" : "dashboard.nickname")}</label>
+          <input id={friendFieldId} name={inviteCode ? "invite" : "nickname"} required
+            minLength={inviteCode ? 36 : 2} maxLength={inviteCode ? 36 : 48} aria-describedby={participationHintId}
+            autoComplete="off" disabled={busy} />
+        </div>
+        <div className="button-row">
+          <BigButton type="submit" variant="secondary" disabled={busy}>{t(inviteCode ? "dashboard.addFriend" : "dashboard.joinBoard")}</BigButton>
+          {inviteCode && <BigButton type="button" variant="quiet" disabled={busy} onClick={() => void changeFriends({ operation: "leave" })}>
+            {t("dashboard.leaveBoard")}
+          </BigButton>}
+        </div>
+      </form>
+      {friendFeedback && <p className="dashboard-feedback" role={friendFeedback.error ? "alert" : "status"}>{t(friendFeedback.key)}</p>}
+    </div>}
+    {ranked.length === 0 ? !updateFriends && <p className="muted">{t("dashboard.empty")}</p> :
       <ol className="dashboard-ranks" role="list">
         {ranked.map((member, index) => {
           const name = member.relationship === "self" ? t("dashboard.self") : member.name;
@@ -137,9 +188,16 @@ export function FriendsLeaderboard({ members, participating, setCheer, setPartic
             </div>
             <p className="dashboard-credits">
               <strong>{numbers.format(member.credits)}</strong>
-              <span>{t("dashboard.credits")}</span>
+              <span>{t(updateFriends ? "dashboard.points" : "dashboard.credits")}</span>
             </p>
-            {member.relationship !== "self" && <CheerButton member={member} setCheer={setCheer} />}
+            {member.relationship !== "self" && <div className="dashboard-friend-actions">
+              <CheerButton member={member} setCheer={setCheer} />
+              {updateFriends && <button type="button" className="dashboard-invite-button" disabled={busy}
+                aria-label={t("dashboard.removeFriendLabel", { name })}
+                onClick={() => void changeFriends({ operation: "disconnect", target: member.id })}>
+                {t("dashboard.removeFriend")}
+              </button>}
+            </div>}
           </li>;
         })}
       </ol>}

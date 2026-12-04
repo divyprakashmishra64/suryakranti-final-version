@@ -23,7 +23,7 @@ export function AuthPreview() {
   const data = useStationReadiness();
   const carbon = journeyCarbon(km, 1.5);
 
-  return <section className="auth-preview panel" aria-label="Preview Suryakranti">
+  return <section className="auth-preview panel" aria-label="Explore Suryakranti">
     <div className="auth-preview-tabs" role="tablist" aria-label="Explore the platform">
       {tabs.map(({ id, label, Icon }, index) => <button type="button" key={id}
         id={tabsId + id} role="tab" aria-selected={tab === id} aria-controls={tabsId + "panel-" + id}

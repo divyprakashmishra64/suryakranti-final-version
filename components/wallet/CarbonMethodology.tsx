@@ -22,7 +22,7 @@ export function CarbonMethodology({ km = 8, mode = "metro", feederKm = 0 }: { km
       <div><dt>Leakage deduction</dt><dd>{kg(result.leakageKg)}</dd></div>
       <div><dt>Net estimated savings</dt><dd>{kg(result.netKg)}</dd></div></dl>
     <details><summary>Inputs and MRV audit status</summary>
-      <p>Model <code>{methodologyVersion}</code> uses an illustrative mix of 55% car, 30% bus, and 15% walking or cycling, with relative distances of 1.15, 1.05, and 1.00. Electricity is {energyAssumptions.metroKwhPerPassengerKm} kWh per Metro passenger-km and {energyAssumptions.evFeederKwhPerPassengerKm} kWh per feeder passenger-km. Leakage is {energyAssumptions.leakageKgPerPassengerKm} kg per passenger-km.</p>
+      <p>Model <code>{methodologyVersion}</code> uses a baseline split of 55% car, 30% bus, and 15% walking or cycling, with relative distances of 1.15, 1.05, and 1.00. Electricity is {energyAssumptions.metroKwhPerPassengerKm} kWh per Metro passenger-km and {energyAssumptions.evFeederKwhPerPassengerKm} kWh per feeder passenger-km. Leakage is {energyAssumptions.leakageKgPerPassengerKm} kg per passenger-km.</p>
       <p>Verification pending. An audit needs measured electricity and fuel, passenger surveys and distances, leakage evidence, and independent verification. This estimate issues no carbon credits.</p>
       <p className="button-row">{Object.entries(carbonSources).map(([id, href]) =>
         <a key={id} href={href} target="_blank" rel="noreferrer">{({ unfccc: "ACM0016 v6.1", modalShift: "TOOL18 v01.0", cea: "CEA grid data", bee: "BEE procedure" })[id as keyof typeof carbonSources]}</a>)}</p>

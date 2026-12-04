@@ -144,3 +144,9 @@
   .map-hub-location .button { min-height: 44px; }
   .map-hub-legend a { margin-inline-start: 0; }
 }
+.air-corridor :is(.button, select, input) { min-height: 48px; }
+.air-fields, .air-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 12px; }
+.air-facts div { padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.air-facts dt { color: var(--muted); }
+.air-facts dd { font-weight: 650; margin: 4px 0 0; }
+.planned-stops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 4px 22px; }

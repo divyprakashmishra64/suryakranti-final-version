@@ -12,6 +12,7 @@ import { auth, config, rewards, trips, ServiceError, type Notification, type Que
 import { useInstallPrompt, useRiderSession } from "../AppShell";
 import { BigButton } from "../BigButton";
 import { Card } from "../Card";
+import { AuditLedger } from "@/components/wallet/AuditLedger";
 import { Screen, StatusMessage, useReadAloud } from "../Screen";
 import { StatCard } from "../StatCard";
 import { TravelCard } from "../TravelCard";
@@ -132,6 +133,12 @@ async function homeData(riderId: string) {
 export function RiderHome() {
   const { id, name: riderName, source } = useRiderSession();
   const { t, language } = useI18n();
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash === "#journey-planner" || hash === "#log-trip") {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "nearest" });
+    }
+  }, []);
   const load = useCallback(() => homeData(id), [id]);
   const { data, error, refresh } = useData(load);
   useEffect(() => {
@@ -143,11 +150,12 @@ export function RiderHome() {
   return <Screen className="civic-home" title={t("home.title")} intro={t("home.hello", { name: riderName })} eyebrow={t("app.context")} actions={<SahayataLink />}>
     <div className="stack">
       <nav className="home-taskbar" aria-label="Commuter shortcuts">
-        <BigButton href="/map" icon={<MapPin size={19} aria-hidden="true" />}>Plan a journey</BigButton>
-        <BigButton href="/scan" variant="secondary" icon={<ScanLine size={19} aria-hidden="true" />}>Log a Metro Trip / Scan Ticket</BigButton>
+        <BigButton id="journey-planner" href="/map" icon={<MapPin size={19} aria-hidden="true" />}>Plan a journey</BigButton>
+        <BigButton id="log-trip" href="/scan" variant="secondary" icon={<ScanLine size={19} aria-hidden="true" />}>Log a Metro Trip / Scan Ticket</BigButton>
         <BigButton href="/dashboard/leaderboard" variant="quiet" icon={<Trophy size={19} aria-hidden="true" />}>{t("dashboard.entry")}</BigButton>
       </nav>
       <CommuterSearch />
+      <BigButton href="/dashboard/map-hub?view=air" variant="secondary">{language === "en" ? "CCS Airport · Air to Metro" : "सीसीएस हवाई अड्डा · विमान से मेट्रो"}</BigButton>
       {data ? <div className="civic-bento home-bento">
           <WeeklySavings ledger={{ receipts: data.receipts, timestamp: data.fetchedAt }} />
           <MonthlyImpact receipts={data.receipts} timestamp={data.fetchedAt} commute={data.commute} />
@@ -213,6 +221,7 @@ export function RiderHome() {
             <p>Find a fast charger or check the swap network for your two- or three-wheeler.</p>
             <BigButton href="/dashboard/wallet?tab=ev#ev-finder" variant="secondary">Find chargers and swap stations</BigButton>
           </section>
+          <div className="home-plan"><AuditLedger riderId={id} hosted={source === "hosted"} compact /></div>
           <div className="home-session">
             <div className="button-row">
               <BigButton href="/help" variant="quiet" icon={<CircleHelp aria-hidden="true" />}>{t("nav.help")}</BigButton>
@@ -499,10 +508,10 @@ export function HelpPage() {
   </Screen>;
 }
 
-export function StationMap() {
+export function StationMap({ initialStation }: { initialStation?: string }) {
   const { t } = useI18n();
   return <Screen title={t("stations.title")} intro={t("stations.redLine")}>
-    <StationDirectory />
+    <StationDirectory initialStation={initialStation} />
   </Screen>;
 }
 

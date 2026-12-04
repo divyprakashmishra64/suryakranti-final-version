@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ArrowUpRight, CarFront, LocateFixed, MapPinOff } from "lucide-react";
 import { BigButton } from "@/components/BigButton";
+import { ReadAloud } from "@/components/ReadAloud";
+import { AirCorridor, EastWestCorridor } from "@/components/map-hub/AirCorridor";
 import { DashboardTabs, type MapView } from "@/components/dashboard/DashboardTabs";
 import { LocalDiscovery } from "@/components/map-hub/LocalDiscovery";
 import { useMapHubSession } from "@/components/map-hub/MapHubSession";
@@ -27,6 +29,7 @@ export default function MapHub({ view, placeId, stationId, startLocation, energy
         <div>
           <h1>{t("mapHub.title")}</h1>
           <p>{t("mapHub.intro")}</p>
+          <ReadAloud />
         </div>
         <div className="map-hub-location">
           <BigButton variant="secondary" icon={location.tracking ? <MapPinOff size={20} aria-hidden="true" /> : <LocateFixed size={20} aria-hidden="true" />}
@@ -39,7 +42,7 @@ export default function MapHub({ view, placeId, stationId, startLocation, energy
         </div>
       </header>
       <DashboardTabs current={view} />
-      <BigButton href="/dashboard/ride-connect" variant="quiet" className="map-hub-more" icon={<CarFront size={19} aria-hidden="true" />}>
+      {view === "air" ? <AirCorridor /> : <><BigButton href="/dashboard/ride-connect" variant="quiet" className="map-hub-more" icon={<CarFront size={19} aria-hidden="true" />}>
         {t("rideConnect.title")} <ArrowUpRight size={16} aria-hidden="true" />
       </BigButton>
       {view !== "heritage" && <TransitOverview key={`${initialStation ?? ""}:${startLocation}`} point={location.point} fullMap={view === "transit"}
@@ -47,6 +50,7 @@ export default function MapHub({ view, placeId, stationId, startLocation, energy
       {view !== "transit" ? <LocalDiscovery point={location.point} deviceLocation={deviceLocation} filter={filter} onFilter={setFilter} />
         : <Link className="map-hub-more" href="/dashboard/map-hub?view=heritage">{t("mapHub.browse")} <ArrowUpRight size={17} aria-hidden="true" /></Link>}
       {view !== "transit" && <EnergyFinder />}
+      {view !== "heritage" && <EastWestCorridor />}</>}
     </div>
   </main>;
 }
