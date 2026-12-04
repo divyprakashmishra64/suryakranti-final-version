@@ -482,6 +482,17 @@ try {
     await locationReady("/dashboard/leaderboard", element(".dashboard-row[data-self=true]"));
     await button("Leave and clear friend connections");
     await waitFor(element("input[name=nickname]"));
+    phase = "hosted account deletion request";
+    await call("Page.navigate", { url: hosted.origin + "/settings" });
+    await locationReady("/settings", element('a[href="/account-deletion"]'));
+    await click('a[href="/account-deletion"]');
+    await locationReady("/account-deletion", element('main input[type="checkbox"]'));
+    await click('main input[type="checkbox"]');
+    await waitFor(`${element('main button[type="submit"]')}?.disabled === false`);
+    await button("Submit deletion request");
+    await waitFor(`${element("main code")}?.textContent.includes("11111111")`);
+    await call("Page.reload");
+    await locationReady("/account-deletion", `${element("main code")}?.textContent.includes("11111111")`);
     phase = "hosted session revalidation";
     await call("Page.navigate", { url: hosted.origin + "/home" });
     await locationReady("/home", element(".balance-card"));

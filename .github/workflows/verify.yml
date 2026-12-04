@@ -1,0 +1,57 @@
+name: Verify Suryakranti
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SURYAKRANTI_MODE: showcase
+      SURYAKRANTI_TEST_ORIGIN: http://127.0.0.1:3000
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run typecheck
+      - name: Test authenticated APIs with local providers
+        run: node --test tests/ledger-http.test.mjs tests/recovery-http.test.mjs
+      - name: Test PostgreSQL policies
+        run: |
+          npm install --prefix .cache/ledger-sql-check --no-save --no-package-lock @electric-sql/pglite@0.6.1
+          node tests/ledger-rls.mjs
+      - name: Test the built app and browser journeys
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/suryakranti.log" 2>&1 &
+          preview_pid=$!
+          SURYAKRANTI_MODE=hosted SUPABASE_URL=https://transit.example.test SUPABASE_PUBLISHABLE_KEY=test-publishable \
+            SURYAKRANTI_PHONE_OTP=1 SURYAKRANTI_EMAIL_OTP=1 SURYAKRANTI_COMMUTER_SIGNUP=1 \
+            node --import ./tests/ledger-provider.mjs node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3001 > "$RUNNER_TEMP/suryakranti-fixture.log" 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$preview_pid" "$fixture_pid" 2>/dev/null || true' EXIT
+          export SURYAKRANTI_TEST_HOSTED_ORIGIN=http://127.0.0.1:3001 SURYAKRANTI_TEST_SIGNUP=1
+          if ! curl --fail --silent --show-error --retry-connrefused --retry 20 --retry-delay 1 \
+            "$SURYAKRANTI_TEST_ORIGIN/manifest.webmanifest" "$SURYAKRANTI_TEST_HOSTED_ORIGIN/manifest.webmanifest" > /dev/null; then
+            cat "$RUNNER_TEMP/suryakranti.log" "$RUNNER_TEMP/suryakranti-fixture.log"
+            exit 1
+          fi
+          npm test
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          node tests/browser-smoke.mjs

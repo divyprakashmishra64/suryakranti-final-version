@@ -6,6 +6,7 @@ const { PGlite } = await import(new URL("../.cache/ledger-sql-check/node_modules
 const sql = await readFile(new URL("../supabase/migrations/20261128145933_civic_transit_ledger.sql", import.meta.url), "utf8");
 const authPolicies = await readFile(new URL("../supabase/migrations/20261128152315_current_auth_session_policies.sql", import.meta.url), "utf8");
 const friendsMigration = await readFile(new URL("../supabase/migrations/20261201172452_friends_leaderboard.sql", import.meta.url), "utf8");
+const deletionMigration = await readFile(new URL("../supabase/migrations/20261204150949_account_deletion_requests.sql", import.meta.url), "utf8");
 const db = new PGlite();
 const rider = "11111111-1111-4111-8111-111111111111";
 const other = "22222222-2222-4222-8222-222222222222";
@@ -43,6 +44,7 @@ try {
   await db.exec(sql);
   await db.exec(authPolicies);
   await db.exec(friendsMigration);
+  await db.exec(deletionMigration);
   await db.exec("set role service_role");
   await insert("MRV-ONE", rider, "TICKET-ONE");
   await assert.rejects(insert("MRV-TWO", other, "TICKET-ONE"), { code: "23505" });
@@ -50,7 +52,18 @@ try {
   await db.exec("reset role; set role anon");
   await assert.rejects(db.query("select * from public.carbon_audits"), { code: "42501" });
   await assert.rejects(db.query("select public.carbon_batch_progress()"), { code: "42501" });
+  await assert.rejects(db.query("select * from public.account_deletion_requests"), { code: "42501" });
 
+  await claims(rider, "rider");
+  const requestDeletion = (id) => db.query("insert into public.account_deletion_requests (rider_id) values ($1) on conflict (rider_id) do nothing returning reference", [id]);
+  assert.equal((await requestDeletion(rider)).rows.length, 1);
+  assert.equal((await requestDeletion(rider)).rows.length, 0);
+  await assert.rejects(requestDeletion(other), { code: "42501" });
+  await assert.rejects(db.query("delete from public.account_deletion_requests"), { code: "42501" });
+  await claims(other, "rider");
+  assert.equal((await db.query("select * from public.account_deletion_requests")).rows.length, 0);
+  await claims(staff, "executor");
+  assert.equal((await db.query("select * from public.account_deletion_requests")).rows.length, 0);
   await claims(rider, "rider");
   assert.equal((await db.query("select * from public.carbon_audits")).rows.length, 1);
   assert.equal(Number((await db.query("select public.carbon_batch_progress() as kg")).rows[0].kg), 0.65);
@@ -127,6 +140,8 @@ try {
   await db.exec("reset role");
   await db.query("delete from auth.sessions where user_id = $1", [rider]);
   await claims(rider, "rider");
+  assert.equal((await db.query("select * from public.account_deletion_requests")).rows.length, 0);
+  await assert.rejects(requestDeletion(rider), { code: "42501" });
   assert.equal((await db.query("select public.suryakranti_session_role() as role")).rows[0].role, null);
   assert.equal((await db.query("select * from public.sahayata_dispatches")).rows.length, 0);
   await assert.rejects(board(), { code: "42501" });

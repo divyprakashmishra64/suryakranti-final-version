@@ -12,6 +12,7 @@ const credentials = z.object({
 }).strict();
 const loginBudget = minuteBudget(8, 120);
 const incomingLoginBudget = minuteBudget(200, 200);
+const deviceSignOutBudget = minuteBudget(3, 60);
 const privateResponse = { headers: { "Cache-Control": "no-store" } };
 
 export async function GET() {
@@ -50,4 +51,14 @@ export async function DELETE(request: Request) {
   jar.set(showcaseStaffCookie, "", { ...sessionCookieOptions, maxAge: 0 });
   const revoked = !token || (config && await revokeProviderSession(config, token));
   return apiError(revoked ? 204 : 502);
+}
+
+export async function PATCH(request: Request) {
+  if (!sameOrigin(request)) return apiError(403);
+  if (showcaseEnabled()) return apiError(404);
+  const result = await validateHostedSession();
+  if (result.status !== "active") return apiError(result.status === "signed-out" ? 401 : 503);
+  const { config, token, user } = result.identity;
+  if (!deviceSignOutBudget(user.id)) return apiError(429);
+  return apiError(await revokeProviderSession(config, token, "others") ? 204 : 502);
 }

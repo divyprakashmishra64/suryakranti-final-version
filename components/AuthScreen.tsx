@@ -25,9 +25,10 @@ const methods = [
 const legacyMethods = [...methods, { id: "apple", Icon: KeyRound }] as const;
 const subscribeToHydration = () => () => {};
 
-export function AuthScreen({ expired = false, legacy = false, initialRole = "rider", showcase, codeMethods, demoHref, openDemo = false }: {
+export function AuthScreen({ expired = false, legacy = false, initialRole = "rider", showcase, codeMethods, demoHref, openDemo = false, afterSignIn }: {
   expired?: boolean; legacy?: boolean; initialRole?: AuthRole; showcase: boolean; codeMethods: { phone: boolean; email: boolean };
   demoHref?: string; openDemo?: boolean;
+  afterSignIn?: "/account-deletion";
 }) {
   const { t, authAccessibility, setPreferences } = useI18n();
   const [method, setMethod] = useState<AuthMethod | "demo">(showcase && openDemo ? "demo" : "phone");
@@ -106,7 +107,8 @@ export function AuthScreen({ expired = false, legacy = false, initialRole = "rid
               {t(launching ? "trip.working" : "auth.continue")} <ArrowRight size={18} aria-hidden="true" />
             </BigButton>
             {launchError && <StatusMessage tone="error">{t("auth.error")}</StatusMessage>}
-          </div> : <AuthMethodForm key={role} method={id} role={role} showcase={showcase} codeEnabled={id !== "apple" && codeMethods[id]} />)}
+          </div> : <AuthMethodForm key={role} method={id} role={role} showcase={showcase}
+            codeEnabled={id !== "apple" && codeMethods[id]} afterSignIn={afterSignIn} />)}
         </div>)}
         {!showcase && demoHref && <div className="auth-demo-entry">
           <a className="button button-secondary" href={demoHref} referrerPolicy="no-referrer">
@@ -125,7 +127,7 @@ export function AuthScreen({ expired = false, legacy = false, initialRole = "rid
             onChange={(event) => setPreferences({ authAccessibility: event.currentTarget.checked })} />
         </label>
         {authAccessibility && <ReadAloud />}
-        <Link className="auth-privacy" href="/notice">Privacy &amp; data use</Link>
+        <Link className="auth-privacy" href="/privacy">Privacy &amp; data use</Link>
       </Card>
       <div className="auth-context">
         <figure className="auth-heritage">

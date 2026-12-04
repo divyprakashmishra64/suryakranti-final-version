@@ -16,6 +16,7 @@ const rows = new Map();
 const requests = new Map();
 const signInCodes = new Map();
 const friendProfiles = new Map();
+const deletionRequests = new Map();
 const original = globalThis.fetch;
 
 function accountId(email, phone) {
@@ -82,6 +83,10 @@ globalThis.fetch = async (input, options = {}) => {
   if (url.pathname === "/auth/v1/logout") {
     if (!actor) return new Response(null, { status: 401 });
     if (token === "logout-failure") return new Response(null, { status: 502 });
+    if (url.searchParams.get("scope") === "others") {
+      for (const session of Object.keys(users)) if (session !== token && users[session] === actor) users[session] = undefined;
+      return new Response(null, { status: 204 });
+    }
     users[token] = undefined;
     return new Response(null, { status: 204 });
   }
@@ -98,6 +103,18 @@ globalThis.fetch = async (input, options = {}) => {
   }
   if (url.pathname.endsWith("/rpc/suryakranti_session_role")) {
     return Response.json(actor && token !== "revoked-test" ? (actor === executor ? "executor" : "rider") : null);
+  }
+  if (url.pathname.endsWith("/account_deletion_requests")) {
+    assert.ok(actor);
+    assert.equal(headers.get("apikey"), "test-publishable");
+    if (method === "POST") {
+      assert.deepEqual(JSON.parse(options.body), { rider_id: actor });
+      assert.match(headers.get("prefer"), /ignore-duplicates/);
+      if (!deletionRequests.has(actor)) deletionRequests.set(actor, { reference: actor, requested_at: new Date().toISOString() });
+      return new Response(null, { status: 201 });
+    }
+    assert.equal(url.searchParams.get("rider_id"), `eq.${actor}`);
+    return Response.json(deletionRequests.has(actor) ? [deletionRequests.get(actor)] : []);
   }
   if (url.pathname.endsWith("/rpc/carbon_batch_progress")) {
     return Response.json([...rows.values()].filter((row) => row.rider_id === actor && row.status === "verified")
@@ -128,7 +145,15 @@ globalThis.fetch = async (input, options = {}) => {
       return ["ticket_code", "rider_id", "status", "audit_id"].every((field) =>
         !url.searchParams.has(field) || url.searchParams.get(field) === `eq.${row[field]}`);
     });
-    if (method === "GET") return Response.json(selected);
+    if (method === "GET") {
+      const bounds = url.searchParams.get("and");
+      if (!bounds) return Response.json(selected);
+      assert.match(bounds, /^\(created_at\.lte\./);
+      const dates = bounds.slice(1, -1).split(",").map((filter) => filter.slice("created_at.lte.".length));
+      const offset = Number(url.searchParams.get("offset"));
+      return Response.json(selected.filter(({ created_at }) => created_at <= dates[0] && (!dates[1] || created_at >= dates[1]))
+        .slice(offset, offset + Number(url.searchParams.get("limit"))));
+    }
     assert.equal(headers.get("apikey"), "sb_secret_local_fixture");
     assert.equal(headers.has("Authorization"), false);
     const body = JSON.parse(options.body);

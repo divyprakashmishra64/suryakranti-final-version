@@ -58,6 +58,12 @@ export async function listCarbonAudits(identity: Identity, offset = 0) {
   return auditRequest(identity, { rider_id: `eq.${identity.user.id}`, order: "created_at.desc,audit_id.desc", limit: "100", offset: String(offset) });
 }
 
+export async function listVerifiedAuditsForExport(identity: Identity, offset: number, before: string, after?: string) {
+  const dates = [`created_at.lte.${before}`, ...(after ? [`created_at.gte.${after}`] : [])];
+  return auditRequest(identity, { rider_id: `eq.${identity.user.id}`, status: "eq.verified", and: `(${dates.join(",")})`,
+    order: "created_at.desc,audit_id.desc", limit: "100", offset: String(offset) });
+}
+
 export async function carbonBatchProgress(identity: Identity) {
   const response = await fetch(new URL("/rest/v1/rpc/carbon_batch_progress", identity.config.origin), {
     headers: { apikey: identity.config.key, Authorization: "Bearer " + identity.token },

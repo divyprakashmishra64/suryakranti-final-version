@@ -2,7 +2,7 @@
 
 ## Supabase
 
-1. Apply the [ledger](../supabase/migrations/20261128145933_civic_transit_ledger.sql), [active session](../supabase/migrations/20261128152315_current_auth_session_policies.sql) and [friends leaderboard](../supabase/migrations/20261201172452_friends_leaderboard.sql) migrations in order. Test with synthetic commuters and station staff in `suryakranti-staging` before applying the migrations to production. Back up and reconcile schemas before migrating an existing database.
+1. Apply the [ledger](../supabase/migrations/20261128145933_civic_transit_ledger.sql), [active session](../supabase/migrations/20261128152315_current_auth_session_policies.sql), [friends leaderboard](../supabase/migrations/20261201172452_friends_leaderboard.sql), and [account deletion requests](../supabase/migrations/20261204150949_account_deletion_requests.sql) migrations in order. Test with synthetic commuters and station staff in `suryakranti-staging` before applying the migrations to production. Back up and reconcile schemas before migrating an existing database.
 2. In the app host, set `SURYAKRANTI_MODE=hosted`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` at runtime. The existing `NEXT_PUBLIC_SUPABASE_*` settings continue to work for deployments configured at build time. For dMRV writes, set the server-only `SUPABASE_SECRET_KEY` (`SUPABASE_SERVICE_ROLE_KEY` is the legacy fallback). Provision staging accounts through Supabase Auth. Use one account with both verified identifiers if the same commuter should be able to sign in by email or phone. Assign `app_metadata.suryakranti_role=executor` only to authorized staff.
 3. Sahayata dispatch starts disabled in the database. Once the station team has tested its workflow, enable it as an administrator with `update suryakranti_private.station_dispatch_settings set enabled = true;`. The API and database use that setting together. To pause new requests and staff changes, set it to `false`. Travellers should call Handicare when an arrival request is unacknowledged.
 4. Establish the retention schedule before onboarding real riders. Carbon audit rows retain a foreign-key reference to the owner to preserve deduplication and accountability. Include the ticket-claim record in your reviewed account deletion and retention plan. Restrict and audit access to rider travel and assistance data.
@@ -23,6 +23,13 @@
 - Have two provisioned commuters choose leaderboard display names. Exchange an invite code, then verify that each sees the other’s Monday-to-Sunday Green Points in India time. Only verified ledger records count. Users without a connection should only see their own entry.
 - Test cheering, removing a friend, and leaving the board. Removal invalidates both old invite codes. Leaving clears the rider’s friendships and cheers. The board sends friends a name and weekly points total without contact details or individual trip records.
 - Run the app with `SURYAKRANTI_MODE=showcase` for an offline demonstration with example entries. Hosted mode uses staging or production data and starts an opted-in rider at zero points until the ledger contains a verified trip.
+
+## Privacy, export, and deletion requests
+
+- Before a public release, set `SURYAKRANTI_DATA_CONTROLLER` and a monitored `SURYAKRANTI_PRIVACY_CONTACT`. Review `/privacy` against the services actually deployed and publish the approved retention policy and contact details.
+- Riders can request deletion in Settings or at `/account-deletion` on the public site. The page returns them from sign-in to the same request and shows their existing reference on repeat submission. Assign an authorized privacy operator to review `public.account_deletion_requests` through a privileged database session. Commuter and executor sessions see only their own requests.
+- A submitted request queues review. Before removing an Auth record, verify the request, revoke its sessions, and carry out the approved retention and deletion procedure for carbon audit data and downstream processors. The ledger's foreign key deliberately prevents removal of an account while its identifiable audit receipts still reference it. Test the complete process on disposable staging accounts before enrolling real commuters.
+- Signed-in commuters can download verified hosted trip receipts in JSON or CSV from Settings. Optional dates use India time. Exports return up to 2,000 receipts per download. Split longer histories by date and keep exported files private.
 
 ## n8n ticket verification
 

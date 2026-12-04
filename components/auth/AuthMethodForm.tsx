@@ -34,14 +34,18 @@ function indianPhone(value: string) {
 type Feedback = { key: string; tone: "info" | "success" | "error" };
 const subscribeToHydration = () => () => {};
 
-export function AuthMethodForm({ method, role = "rider", showcase, codeEnabled }: { method: AuthMethod; role?: AuthRole; showcase: boolean; codeEnabled: boolean }) {
+type SignInDestination = "/account-deletion";
+
+export function AuthMethodForm({ method, role = "rider", showcase, codeEnabled, afterSignIn }: {
+  method: AuthMethod; role?: AuthRole; showcase: boolean; codeEnabled: boolean; afterSignIn?: SignInDestination;
+}) {
   const { t } = useI18n();
   const [useCode, setUseCode] = useState(true);
   const [codeInProgress, setCodeInProgress] = useState(false);
-  if (showcase || method === "apple" || role !== "rider") return <PasswordForm method={method} role={role} />;
+  if (showcase || method === "apple" || role !== "rider") return <PasswordForm method={method} role={role} afterSignIn={afterSignIn} />;
   return <>
-    {useCode ? <CommuterCodeForm method={method} enabled={codeEnabled} onBusy={setCodeInProgress} />
-      : <PasswordForm method={method} role={role} onPhoneCode={codeEnabled ? () => setUseCode(true) : undefined} />}
+    {useCode ? <CommuterCodeForm method={method} enabled={codeEnabled} onBusy={setCodeInProgress} afterSignIn={afterSignIn} />
+      : <PasswordForm method={method} role={role} afterSignIn={afterSignIn} onPhoneCode={codeEnabled ? () => setUseCode(true) : undefined} />}
     <div className="auth-alternate">
       <span>{t(useCode ? "auth.returning" : "auth.newHere")}</span>
       <button type="button" className="auth-text-action" disabled={codeInProgress} onClick={() => setUseCode(!useCode)}>
@@ -51,7 +55,9 @@ export function AuthMethodForm({ method, role = "rider", showcase, codeEnabled }
   </>;
 }
 
-function CommuterCodeForm({ method, enabled, onBusy }: { method: AuthIdentifier["method"]; enabled: boolean; onBusy: (busy: boolean) => void }) {
+function CommuterCodeForm({ method, enabled, onBusy, afterSignIn }: {
+  method: AuthIdentifier["method"]; enabled: boolean; onBusy: (busy: boolean) => void; afterSignIn?: SignInDestination;
+}) {
   const { t } = useI18n();
   const [contact, setContact] = useState<AuthIdentifier>();
   const [value, setValue] = useState("");
@@ -81,7 +87,7 @@ function CommuterCodeForm({ method, enabled, onBusy }: { method: AuthIdentifier[
     try {
       const result = await commuterCode(identifier, code);
       if (result === "signed-in" || result === "profile") {
-        window.location.replace(result === "profile" ? "/onboarding" : "/home");
+        window.location.replace(afterSignIn ?? (result === "profile" ? "/onboarding" : "/home"));
         return;
       }
       if (result === "sent" || result === "limited") {
@@ -141,7 +147,9 @@ function CommuterCodeForm({ method, enabled, onBusy }: { method: AuthIdentifier[
   </form>;
 }
 
-function PasswordForm({ method, role, onPhoneCode }: { method: AuthMethod; role: AuthRole; onPhoneCode?: () => void }) {
+function PasswordForm({ method, role, onPhoneCode, afterSignIn }: {
+  method: AuthMethod; role: AuthRole; onPhoneCode?: () => void; afterSignIn?: SignInDestination;
+}) {
   const { t } = useI18n();
   const [recovery, setRecovery] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState<string>();
@@ -213,7 +221,7 @@ function PasswordForm({ method, role, onPhoneCode }: { method: AuthMethod; role:
       }
 
       const result = await authGateway.signIn(identifier, String(data.get("password") ?? ""), role);
-      if (result === "signed-in") window.location.replace(role === "reviewer" ? "/home/executor" : "/home");
+      if (result === "signed-in") window.location.replace(afterSignIn ?? (role === "reviewer" ? "/home/executor" : "/home"));
       else setFeedback({ key: { invalid: "auth.invalidAccount", "wrong-role": "auth.wrongRole", unavailable: "auth.unavailable" }[result],
         tone: result === "unavailable" ? "info" : "error" });
     } catch {

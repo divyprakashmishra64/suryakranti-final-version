@@ -217,6 +217,20 @@ const entries = {
   "error.expired": ["Your session expired.", "आपका सत्र समाप्त हो गया।", "आपन सत्र खतम होइ गवा।"],
   "error.expiredCopy": ["Sign in again to continue.", "आगे बढ़ने के लिए फिर से साइन इन करें।", "आगे बढ़े खातिर फिर साइन इन करा।"],
   "error.signIn": ["Sign in again", "फिर से साइन इन करें", "फेर साइन इन करा"],
+  "privacy.title": ["Privacy and data use", "गोपनीयता और डेटा का उपयोग", "निजता अउर डेटा का इस्तेमाल"],
+  "privacy.deleteTitle": ["Request account deletion", "खाता हटाने का अनुरोध करें", "खाता हटावै का कह्या"],
+  "privacy.deleteIntro": ["Send a request to delete your Suryakranti account and associated data.", "अपना सूर्यक्रांति खाता और उससे जुड़ा डेटा हटाने का अनुरोध भेजें।", "आपन सूर्यक्रांति खाता अउर ओसे जुड़ा डेटा हटावै का कह्या।"],
+  "privacy.deleteDemo": ["The demo has no online account. Use Settings to clear its records on this device.", "डेमो का ऑनलाइन खाता नहीं है। इस डिवाइस के रिकॉर्ड साफ़ करने के लिए सेटिंग्स खोलें।", "डेमो क ऑनलाइन खाता नाहीं अहै। ई डिवाइस क हिसाब मिटावै खातिर सेटिंग खोला।"],
+  "privacy.signInHint": ["Sign in on this website to confirm which account you want to delete.", "जिस खाते को हटाना चाहते हैं उसकी पुष्टि के लिए इस वेबसाइट पर साइन इन करें।", "जउन खाता हटावै का अहै उकर पुष्टि खातिर ई वेबसाइट प साइन इन करा।"],
+  "privacy.confirmDeletion": ["I want Suryakranti to review my account deletion request.", "मैं चाहता हूँ कि सूर्यक्रांति मेरा खाता हटाने का अनुरोध देखे।", "हम चाहित हईं कि सूर्यक्रांति हमार खाता हटावै क अरजी देखै।"],
+  "privacy.submitDeletion": ["Submit deletion request", "हटाने का अनुरोध भेजें", "हटावै क अरजी भेजा"],
+  "privacy.requestRecorded": ["Your request is recorded for review. Save the reference below for your records.", "आपका अनुरोध समीक्षा के लिए दर्ज है। नीचे दी गई संदर्भ संख्या सहेजें।", "आपन अरजी जाँच खातिर दर्ज भइ। नीचे का संदर्भ नंबर सहेज ल्या।"],
+  "privacy.reference": ["Request reference", "अनुरोध संदर्भ", "अरजी क संदर्भ"],
+  "privacy.requestError": ["The request service is unavailable. Reconnect and try again.", "अनुरोध सेवा उपलब्ध नहीं है। फिर से जुड़कर कोशिश करें।", "अरजी सेवा उपलब्ध नाहीं अहै। जुड़ के फेर कोशिश करा।"],
+  "privacy.contactHint": ["If you can’t sign in, contact", "अगर साइन इन नहीं कर पा रहे हैं, तो संपर्क करें", "अगर साइन इन नाहीं होत अहै, तौ संपर्क करा"],
+  "privacy.signOutOthers": ["Sign out other devices", "दूसरे डिवाइस से साइन आउट करें", "दूसर डिवाइस से बाहर निकरा"],
+  "privacy.othersSignedOut": ["Other devices were signed out. This session is still active.", "दूसरे डिवाइस से साइन आउट हो गया। यह सत्र अभी चालू है।", "दूसर डिवाइस से बाहर निकल गए। ई सत्र अबहूँ चालू अहै।"],
+  "privacy.othersSignOutFailed": ["Couldn’t sign out other devices. Try again when you’re connected.", "दूसरे डिवाइस से साइन आउट नहीं हो सका। कनेक्शन मिलने पर फिर कोशिश करें।", "दूसर डिवाइस से बाहर नाहीं निकल पाए। जुड़ के फेर कोसिस करा।"],
 } as const;
 
 export const coreMessages = {

@@ -391,6 +391,19 @@ export function SettingsPage() {
   const [inputError, setInputError] = useState(false);
   const [failed, setFailed] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
+  const [deviceSignOutBusy, setDeviceSignOutBusy] = useState(false);
+  const [deviceSignOut, setDeviceSignOut] = useState<"success" | "error">();
+
+  async function signOutOtherDevices() {
+    if (deviceSignOutBusy) return;
+    setDeviceSignOutBusy(true);
+    setDeviceSignOut(undefined);
+    try {
+      const response = await fetch("/api/session", { method: "PATCH", signal: AbortSignal.timeout(12_000) });
+      setDeviceSignOut(response.ok ? "success" : "error");
+    } catch { setDeviceSignOut("error"); }
+    finally { setDeviceSignOutBusy(false); }
+  }
 
   async function erase(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -454,7 +467,14 @@ export function SettingsPage() {
           }}>{t("app.cancel")}</BigButton>
         </div>}
       </section>}
-      {source === "hosted" && <p className="muted">Signing out clears this account’s trip history and preferences saved by Suryakranti on this device. Pending trips on this device are cleared too.</p>}
+      {source === "hosted" && <section className="panel stack">
+        <h2>{t("settings.account")}</h2>
+        <p className="muted">Signing out clears this account’s trip history and preferences saved by Suryakranti on this device. Pending trips on this device are cleared too.</p>
+        <BigButton variant="secondary" disabled={deviceSignOutBusy} onClick={() => void signOutOtherDevices()}>{t("privacy.signOutOthers")}</BigButton>
+        {deviceSignOut && <StatusMessage tone={deviceSignOut}>{t(deviceSignOut === "success" ? "privacy.othersSignedOut" : "privacy.othersSignOutFailed")}</StatusMessage>}
+        <BigButton href="/account-deletion" variant="secondary" icon={<Trash2 aria-hidden="true" />}>{t("privacy.deleteTitle")}</BigButton>
+        <BigButton href="/privacy" variant="quiet">{t("privacy.title")}</BigButton>
+      </section>}
       <BigButton href="/ending" variant="quiet" icon={<ClipboardCheck aria-hidden="true" />}>{t("home.end")}</BigButton>
       <BigButton variant="secondary" icon={<LogOut aria-hidden="true" />} onClick={() => void auth.logout("rider")
         .then(() => window.location.replace("/"), () => setSignOutError(true))}>{t("app.signOut")}</BigButton>

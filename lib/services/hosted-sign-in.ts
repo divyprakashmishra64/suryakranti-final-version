@@ -24,13 +24,13 @@ export function authProviderPost(config: Config, endpoint: string, input: object
   });
 }
 
-export async function revokeProviderSession(config: Config, token: string) {
+export async function revokeProviderSession(config: Config, token: string, scope: "local" | "others" = "local") {
   try {
-    const response = await fetch(config.origin + "/auth/v1/logout?scope=local", {
+    const response = await fetch(`${config.origin}/auth/v1/logout?scope=${scope}`, {
       method: "POST", headers: { apikey: config.key, Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(3500), cache: "no-store", redirect: "error",
     });
-    return response.ok || response.status === 401 || response.status === 403;
+    return response.ok || (scope === "local" && (response.status === 401 || response.status === 403));
   } catch { return false; }
 }
 

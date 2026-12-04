@@ -20,6 +20,8 @@ export function CommuterSettings() {
   const [status, setStatus] = useState("");
   const [build, setBuild] = useState("");
   const [working, setWorking] = useState(false);
+  const [from, setFrom] = useState("");
+  const [through, setThrough] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -60,7 +62,26 @@ export function CommuterSettings() {
     });
   }
 
+  function saveDownload(blob: Blob, fileName: string) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function download(format: "json" | "csv") {
+    if (source === "hosted") {
+      if (from && through && from > through) return "The start date must come before the end date.";
+      const params = new URLSearchParams({ format, ...(from && { from }), ...(through && { through }) });
+      const response = await fetch(`/api/account/trips?${params}`, { cache: "no-store", signal: AbortSignal.timeout(60_000) });
+      if (response.status === 413) return "This export has more than 2,000 trips. Choose a shorter date range.";
+      if (response.status === 429) return "Wait a minute before exporting again.";
+      if (!response.ok) throw new Error("Could not fetch your verified trips");
+      saveDownload(await response.blob(), `suryakranti-verified-trips.${format}`);
+      return "Your verified trip export is ready.";
+    }
     const ledger = (await trips.list(id)).filter((trip) => trip.status === "verified")
       .map(({ id, entryStationId, exitStationId, startedAt, endedAt, points }) =>
         ({ id, entryStationId, exitStationId, startedAt, endedAt, points }));
@@ -74,12 +95,7 @@ export function CommuterSettings() {
         ...ledger.map((row) => [...Object.values(row), "showcase"].map(csv).join(",")),
         ...receipts.map((row) => [row.auditId, "", "", "", row.capturedAt, row.greenPoints, row.source,
           row.mode, row.distanceKm, row.durationMin, row.netKg].map(csv).join(","))].join("\r\n");
-    const url = URL.createObjectURL(new Blob([body], { type: format === "json" ? "application/json" : "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `suryakranti-trip-ledger.${format}`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveDownload(new Blob([body], { type: format === "json" ? "application/json" : "text/csv" }), `suryakranti-trip-ledger.${format}`);
     return `Exported ${ledger.length + receipts.length} verified records from this device.`;
   }
 
@@ -132,9 +148,14 @@ export function CommuterSettings() {
     </section>
     <section className="panel stack">
       <h2>Data, consent &amp; session</h2>
-      <p>Your local ledger export includes eligible showcase records. Session expires {new Date(expiresAt).toLocaleString("en-IN")}.</p>
+      <p>{source === "hosted" ? "Download the verified trips saved to your account." : "Download verified showcase records from this device."}
+        {" "}Session expires {new Date(expiresAt).toLocaleString("en-IN")}.</p>
       <label className="check-row"><input type="checkbox" checked={routingConsent} onChange={(event) => setPreferences({ routingConsent: event.currentTarget.checked })} />
         Share rounded GPS location with the street-directions provider</label>
+      {source === "hosted" && <div className="button-row">
+        <label className="field">From (optional, India time)<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
+        <label className="field">Through (optional, India time)<input type="date" value={through} onChange={(event) => setThrough(event.target.value)} /></label>
+      </div>}
       <div className="button-row">
         <BigButton variant="secondary" disabled={working} onClick={() => void act(() => download("json"))}>Export trip ledger JSON</BigButton>
         <BigButton variant="secondary" disabled={working} onClick={() => void act(() => download("csv"))}>Export trip ledger CSV</BigButton>

@@ -138,6 +138,19 @@ test("hosted login, logout, current roles and dMRV use verified server state", {
   assert.equal((await (await friendRequest("other-test")).json()).inviteCode, null);
   assert.equal((await (await friendRequest("rider-test", { operation: "leave" })).json()).inviteCode, null);
 
+  const deleteRequest = (token, payload = { confirm: true }, from = origin) => fetch(`${origin}/api/account/deletion`, {
+    method: "POST", headers: { Origin: from, "Content-Type": "application/json",
+      ...(token && { Cookie: `suryakranti-session=${token}` }) }, body: JSON.stringify(payload),
+  });
+  assert.equal((await fetch(`${origin}/account-deletion`)).status, 200);
+  assert.equal((await deleteRequest()).status, 401);
+  assert.equal((await deleteRequest("rider-test", { confirm: true }, "https://elsewhere.example.test")).status, 403);
+  assert.equal((await deleteRequest("rider-test", { confirm: true, rider_id: rider })).status, 400);
+  const deletion = await deleteRequest("rider-test");
+  assert.equal(deletion.status, 200);
+  assert.match(deletion.headers.get("cache-control"), /no-store/);
+  assert.deepEqual(await (await deleteRequest("rider-test")).json(), await deletion.json());
+
   const other = "22222222-2222-4222-8222-222222222222";
   const submit = (ticketCode, token = "rider-test", id = rider, fields = {}) => fetch(`${origin}/api/dmrv`, {
     method: "POST", headers: { Origin: origin, "Content-Type": "application/json", Cookie: `suryakranti-session=${token}`, "X-Rider-Id": id },
@@ -160,6 +173,22 @@ test("hosted login, logout, current roles and dMRV use verified server state", {
   const held = await (await submit("PENDING-001")).json();
   assert.equal(held.status, "held");
   assert.equal(held.greenPoints, 0);
+  const exportTrips = (token, query) => fetch(`${origin}/api/account/trips?${query}`, {
+    headers: token ? { Cookie: `suryakranti-session=${token}` } : undefined,
+  });
+  assert.equal((await exportTrips(undefined, "format=json")).status, 401);
+  assert.equal((await exportTrips("executor-test", "format=json")).status, 401);
+  assert.equal((await exportTrips("rider-test", "format=json&from=invalid")).status, 400);
+  const exported = await exportTrips("rider-test", "format=json");
+  assert.equal(exported.status, 200);
+  assert.match(exported.headers.get("content-disposition"), /attachment.+\.json/);
+  const data = await exported.json();
+  assert.deepEqual(data.receipts.map(({ auditId }) => auditId), [receipt.auditId]);
+  assert.doesNotMatch(JSON.stringify(data), /ticket_code|VALID-001/);
+  assert.deepEqual((await (await exportTrips("other-test", "format=json")).json()).receipts, []);
+  const csv = await exportTrips("rider-test", "format=csv");
+  assert.match(csv.headers.get("content-type"), /text\/csv/);
+  assert.match(await csv.text(), new RegExp(receipt.auditId));
   assert.equal((await review(held.auditId, "rider-test")).status, 403);
   const updated = await review(held.auditId, "executor-test");
   assert.equal(updated.status, 200, output);
@@ -167,4 +196,10 @@ test("hosted login, logout, current roles and dMRV use verified server state", {
   const ledger = await (await fetch(`${origin}/api/dmrv`, { headers: { Cookie: "suryakranti-session=rider-test" } })).json();
   assert.equal(ledger.audits.length, 2);
   assert.ok(ledger.totalKg > receipt.netKg);
+  const activeCookie = phoneSignIn.headers.getSetCookie()[0].split(";")[0];
+  assert.equal((await authRequest("PATCH")).status, 401);
+  assert.equal((await authRequest("PATCH", { cookie: activeCookie })).status, 204);
+  assert.equal((await authRequest("GET", { cookie: activeCookie })).status, 200);
+  assert.equal((await exportTrips("rider-test", "format=json")).status, 401);
+  assert.equal((await exportTrips("other-test", "format=json")).status, 200);
 });
