@@ -142,7 +142,9 @@ test("hosted login, logout, current roles and dMRV use verified server state", {
     method: "POST", headers: { Origin: from, "Content-Type": "application/json",
       ...(token && { Cookie: `suryakranti-session=${token}` }) }, body: JSON.stringify(payload),
   });
-  assert.equal((await fetch(`${origin}/account-deletion`)).status, 200);
+  const publicDeletion = await fetch(`${origin}/account-deletion`);
+  assert.equal(publicDeletion.status, 200);
+  assert.match(await publicDeletion.text(), /Sign in on this website/);
   assert.equal((await deleteRequest()).status, 401);
   assert.equal((await deleteRequest("rider-test", { confirm: true }, "https://elsewhere.example.test")).status, 403);
   assert.equal((await deleteRequest("rider-test", { confirm: true, rider_id: rider })).status, 400);
@@ -150,6 +152,9 @@ test("hosted login, logout, current roles and dMRV use verified server state", {
   assert.equal(deletion.status, 200);
   assert.match(deletion.headers.get("cache-control"), /no-store/);
   assert.deepEqual(await (await deleteRequest("rider-test")).json(), await deletion.json());
+  const deletionPage = await fetch(`${origin}/account-deletion`, { headers: { Cookie: "suryakranti-session=rider-test" } });
+  assert.equal(deletionPage.status, 200);
+  assert.match(await deletionPage.text(), /Your request is recorded for review/);
 
   const other = "22222222-2222-4222-8222-222222222222";
   const submit = (ticketCode, token = "rider-test", id = rider, fields = {}) => fetch(`${origin}/api/dmrv`, {

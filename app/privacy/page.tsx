@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Screen } from "@/components/Screen";
 import { privacyContact } from "@/lib/services/account-deletion";
 
 export const metadata: Metadata = { title: "Privacy and data use | Suryakranti" };
 
-export default function Page() {
+export default async function Page() {
+  await connection();
   const owner = process.env.SURYAKRANTI_DATA_CONTROLLER?.trim();
   const contact = privacyContact();
 

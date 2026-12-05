@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { AccountDeletion } from "@/components/rider/AccountDeletion";
 import { privacyContact, readDeletionRequest } from "@/lib/services/account-deletion";
 import { showcaseEnabled, validateHostedSession } from "@/lib/services/hosted-supabase";
@@ -6,6 +7,7 @@ import { showcaseEnabled, validateHostedSession } from "@/lib/services/hosted-su
 export const metadata: Metadata = { title: "Account deletion | Suryakranti" };
 
 export default async function Page() {
+  await connection();
   const contact = privacyContact();
   if (showcaseEnabled()) return <AccountDeletion state="showcase" />;
   const auth = await validateHostedSession();
