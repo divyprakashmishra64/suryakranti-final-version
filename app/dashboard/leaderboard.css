@@ -212,20 +212,6 @@
   color: #fff7e0;
 }
 
-.dashboard-planting::before {
-  position: absolute;
-  z-index: -1;
-  inset: -92px -26px auto auto;
-  width: 145px;
-  height: 215px;
-  border: 1px solid #f1d1815c;
-  border-radius: 80px 80px 0 0;
-  box-shadow: 0 0 0 9px #f1d18118, 0 0 0 19px #f1d18113, 0 0 0 29px #f1d1810a;
-  transform: rotate(-26deg);
-  content: "";
-  pointer-events: none;
-}
-
 .dashboard-planting-icon {
   display: grid;
   place-items: center;

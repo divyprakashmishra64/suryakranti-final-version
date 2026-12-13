@@ -32,7 +32,7 @@
   border: 1px solid var(--accent);
   border-radius: 19px;
   background: var(--surface);
-  color: #fff7e4;
+  color: var(--text);
   box-shadow: var(--shadow);
 }
 .wallet-balance > svg { color: #f4d684; }

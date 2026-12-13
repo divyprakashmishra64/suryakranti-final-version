@@ -9,10 +9,11 @@ export const stationReadiness = z.object({
 });
 export type StationReadiness = z.infer<typeof stationReadiness>;
 export const readinessResponse = z.object({
-  source: z.enum(["operator", "showcase"]),
+  source: z.enum(["operator", "showcase", "unavailable"]),
   stations: z.array(stationReadiness).max(100),
 });
 export type NetworkReadiness = z.infer<typeof readinessResponse>;
+export const unavailableReadiness: NetworkReadiness = { source: "unavailable", stations: [] };
 
 export const showcaseReadiness: NetworkReadiness = {
   source: "showcase",

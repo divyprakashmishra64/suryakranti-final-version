@@ -5,6 +5,7 @@ import type { Circle, LayerGroup, Map as LeafletMap, Marker } from "leaflet";
 import { useI18n } from "@/lib/i18n";
 import { demoPoint, distanceMeters, type MapPoint } from "@/lib/services/map-gateway";
 import type { StreetMapProps, StreetMarker } from "./TransitMap";
+import { mountMetroTrain } from "./metro-train";
 import "leaflet/dist/leaflet.css";
 
 const latLng = ({ lat, lng }: MapPoint): [number, number] => [lat, lng];
@@ -17,13 +18,17 @@ type Plotted = { marker: Marker; kind: StreetMarker["kind"]; label: string };
 type MapState = { map: LeafletMap; L: Leaflet; paths: LayerGroup; pins: Map<string, Plotted>; accuracy: Circle };
 
 export function LeafletStreetMap({ markers, lines, focus, onSelect, gps, accuracy, centerRequest,
-  initialCenter, viewportBounds, voyager }: StreetMapProps & { voyager: boolean }) {
+  initialCenter, viewportBounds, voyager, metroPath, metroPlaying, onMetroStop }: StreetMapProps & {
+    voyager: boolean; metroPath?: readonly MapPoint[]; metroPlaying: boolean; onMetroStop: () => void;
+  }) {
   const { t } = useI18n();
   const container = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<MapState>();
   const [tileState, setTileState] = useState<"loading" | "loaded" | "unavailable">("loading");
   const getInitialCenter = useEffectEvent(() => initialCenter ?? focus);
   const select = useEffectEvent(onSelect);
+  const stopMetro = useEffectEvent(onMetroStop);
+  const metro = useRef<ReturnType<typeof mountMetroTrain>>(null);
   const hadGps = useRef(false);
 
   useEffect(() => {
@@ -111,6 +116,15 @@ export function LeafletStreetMap({ markers, lines, focus, onSelect, gps, accurac
   useEffect(() => {
     if (view && centerRequest) view.map.setView(latLng(centerRequest.point), Math.max(15, view.map.getZoom()));
   }, [centerRequest, view]);
+
+  useEffect(() => {
+    if (!view || !metroPath || metroPath.length < 2) return;
+    const train = mountMetroTrain(view.L, view.map, metroPath, () => stopMetro());
+    metro.current = train;
+    return () => { train.remove(); metro.current = null; };
+  }, [metroPath, view]);
+
+  useEffect(() => { metro.current?.setPlaying(metroPlaying); }, [metroPath, metroPlaying, view]);
 
   return <div className="street-map-viewport">
     <div ref={container} className="street-map-canvas" role="region" aria-label={t("mapHub.streetMap")} />

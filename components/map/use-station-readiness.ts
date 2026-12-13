@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { showcaseReadiness, type NetworkReadiness } from "@/lib/services/network-readiness";
+import { unavailableReadiness, type NetworkReadiness } from "@/lib/services/network-readiness";
 import { sahayataService } from "@/lib/services/sahayataService";
 
 export function useStationReadiness() {
-  const [snapshot, setSnapshot] = useState<NetworkReadiness>(showcaseReadiness);
+  const [snapshot, setSnapshot] = useState<NetworkReadiness>(unavailableReadiness);
   useEffect(() => {
     const controller = new AbortController();
     const refresh = () => {

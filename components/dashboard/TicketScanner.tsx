@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Camera, X } from "lucide-react";
 import { BigButton } from "@/components/BigButton";
+import { useI18n } from "@/lib/i18n";
 
-type TicketDetector = new (options: { formats: string[] }) => {
-  detect(image: HTMLVideoElement): Promise<{ rawValue: string }[]>;
+type TicketDetector = {
+  new (options: { formats: string[] }): { detect(image: HTMLVideoElement): Promise<{ rawValue: string }[]> };
+  getSupportedFormats?(): Promise<string[]>;
 };
+const formats = ["qr_code", "code_128", "aztec", "pdf417"];
 const ticketPattern = /^[A-Z0-9][A-Z0-9_-]{3,79}$/i;
 
 export function TicketScanner({ onRead }: { onRead: (value: string) => void }) {
+  const { t } = useI18n();
+  const preview = useId();
   const video = useRef<HTMLVideoElement>(null);
   const [active, setActive] = useState(false);
   const [message, setMessage] = useState("");
@@ -24,12 +29,20 @@ export function TicketScanner({ onRead }: { onRead: (value: string) => void }) {
     async function open() {
       const Detector = (window as Window & { BarcodeDetector?: TicketDetector }).BarcodeDetector;
       if (!element || !Detector || !navigator.mediaDevices?.getUserMedia) {
-        setMessage("Camera scanning isn't supported here. Enter the ticket code below.");
+        setMessage("trip.scannerUnsupported");
         setActive(false);
         return;
       }
       try {
-        const detector = new Detector({ formats: ["qr_code", "code_128", "aztec", "pdf417"] });
+        const supported = await Detector.getSupportedFormats?.();
+        if (disposed) return;
+        const usable = supported ? formats.filter((format) => supported.includes(format)) : formats;
+        if (!usable.length) {
+          setMessage("trip.scannerUnsupported");
+          setActive(false);
+          return;
+        }
+        const detector = new Detector({ formats: usable });
         const camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
         if (disposed) { camera.getTracks().forEach((track) => track.stop()); return; }
         stream = camera;
@@ -40,21 +53,21 @@ export function TicketScanner({ onRead }: { onRead: (value: string) => void }) {
           try {
             const results = await detector.detect(element);
             if (disposed) return;
-            const code = results[0]?.rawValue.trim();
-            if (code && ticketPattern.test(code)) {
+            const code = results.map(({ rawValue }) => rawValue.trim()).find((value) => ticketPattern.test(value));
+            if (code) {
               onRead(code.toUpperCase());
-              setMessage("Ticket code captured.");
+              setMessage("trip.scannerCaptured");
               setActive(false);
               return;
             }
-            if (code) setMessage("Enter the ticket reference printed beneath the code.");
+            if (results.length) setMessage("trip.scannerReference");
           } catch { /* Retry while the camera focuses. */ }
           timer = window.setTimeout(read, 220);
         }
         void read();
       } catch {
         if (disposed) return;
-        setMessage("Camera access is unavailable. Enter the ticket code below.");
+        setMessage("trip.scannerUnavailable");
         setActive(false);
       }
     }
@@ -69,11 +82,12 @@ export function TicketScanner({ onRead }: { onRead: (value: string) => void }) {
   }, [active, onRead]);
 
   return <div className="ticket-scanner">
-    <BigButton type="button" variant="secondary" onClick={() => { setMessage(""); setActive(!active); }}
+    <BigButton type="button" variant="secondary" aria-expanded={active} aria-controls={active ? preview : undefined}
+      onClick={() => { setMessage(""); setActive(!active); }}
       icon={active ? <X size={18} aria-hidden="true" /> : <Camera size={18} aria-hidden="true" />}>
-      {active ? "Close camera" : "Scan ticket with camera"}
+      {t(active ? "trip.scannerClose" : "trip.scannerOpen")}
     </BigButton>
-    {active && <video ref={video} muted playsInline aria-label="Ticket scanner camera preview" />}
-    {message && <p role="status">{message}</p>}
+    {active && <video id={preview} ref={video} muted playsInline aria-label={t("trip.scannerPreview")} />}
+    <p role="status" className={message ? undefined : "sr-only"}>{message && t(message)}</p>
   </div>;
 }

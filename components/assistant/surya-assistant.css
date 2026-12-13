@@ -25,7 +25,7 @@
   backdrop-filter: blur(22px);
   box-shadow: var(--shadow);
 }
-.surya-dialog::backdrop { background: #4c3d2d42; }
+.surya-dialog::backdrop { background: #09182575; }
 .surya-panel { display: grid; gap: 13px; padding: clamp(12px, 3vw, 22px); }
 .surya-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px; }
 .surya-insignia {

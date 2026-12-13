@@ -1,5 +1,6 @@
 const entries = {
   "app.name": ["Suryakranti", "सूर्यक्रांति", "सूर्यक्रांति"],
+  "app.city": ["Lucknow", "लखनऊ", "लखनऊ"],
   "app.context": ["Lucknow travel", "लखनऊ की यात्रा", "लखनऊ क सफर"],
   "app.sample": ["Explore Suryakranti", "सूर्यक्रांति देखें", "सूर्यक्रांति देखा"],
   "app.skip": ["Skip to content", "मुख्य सामग्री पर जाएँ", "मुख्य जानकारी प जाव"],

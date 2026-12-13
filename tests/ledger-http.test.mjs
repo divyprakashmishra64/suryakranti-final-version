@@ -17,6 +17,9 @@ test("hosted login, logout, current roles and dMRV use verified server state", {
     windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, SURYAKRANTI_MODE: "hosted",
       SUPABASE_URL: "https://transit.example.test", SUPABASE_PUBLISHABLE_KEY: "test-publishable",
+      SURYAKRANTI_RIDE_FEED_URL: "https://transit.example.test/feed/rides",
+      SURYAKRANTI_RIDE_FEED_TOKEN: "local-feed-fixture",
+      SURYAKRANTI_OSRM_WALKING_URL: "https://transit.example.test/foot/route/v1/foot",
       SUPABASE_SECRET_KEY: "sb_secret_local_fixture", N8N_DMRV_WEBHOOK: "https://tickets.example.test", DMRV_WEBHOOK_KEY: "local-fixture-key",
       SURYAKRANTI_PHONE_OTP: "1", SURYAKRANTI_EMAIL_OTP: "1", SURYAKRANTI_COMMUTER_SIGNUP: "1" },
   });
@@ -32,6 +35,26 @@ test("hosted login, logout, current roles and dMRV use verified server state", {
   }
 
   const rider = "11111111-1111-4111-8111-111111111111";
+  const health = await fetch(`${origin}/api/health?check=readiness`);
+  assert.deepEqual(await health.json(), { status: "ok" });
+  const rides = await fetch(`${origin}/api/ride-feed`).then((value) => value.json());
+  assert.equal(rides.source, "live");
+  assert.deepEqual(rides.arrivals.map(({ id }) => id), ["train-one"]);
+  assert.equal(rides.buses.length, 0, "An empty live bus list is not filled with showcase buses");
+  const readiness = await fetch(`${origin}/api/station-readiness`).then((value) => value.json());
+  assert.deepEqual(readiness, { source: "unavailable", stations: [] });
+  const route = (pair, from = origin) => fetch(`${origin}/api/street-route`, {
+    method: "POST", headers: { Origin: from, "Content-Type": "application/json" }, body: JSON.stringify({ pair, mode: "walk" }),
+  });
+  const pair = "80.948,26.850;80.93500,26.85800";
+  assert.equal((await route(pair, "https://elsewhere.example.test")).status, 403);
+  assert.equal((await route("77.210,28.614;77.20000,28.62500")).status, 400);
+  const walking = await route(pair);
+  assert.equal(walking.status, 200);
+  assert.equal(walking.headers.get("cache-control"), "no-store");
+  const walkingRoute = await walking.json();
+  assert.equal(walkingRoute.mode, "walk");
+  assert.equal(walkingRoute.steps[0].road, "Fixture Lane");
   const authRequest = (method, { body, cookie } = {}) => fetch(`${origin}/api/session`, {
     method, headers: { Origin: origin, "Content-Type": "application/json", ...(cookie && { Cookie: cookie }) },
     body: body && JSON.stringify(body),

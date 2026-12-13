@@ -27,12 +27,17 @@ export function TransitFeeds({ feed, now, failed, stationId, setStation, onTrack
   const stationSelect = useId();
   const arrivals = feed?.arrivals.filter((arrival) => arrival.stationId === stationId)
     .sort((one, two) => one.arrivesAt - two.arrivesAt);
-  const loading = failed ? t("app.error") : t("app.loading");
+  const loading = failed ? t("rideConnect.unavailable") : t("app.loading");
 
   return <div className="ride-feed-section">
     {feed && <div className="ride-feed-source">
-      <span>{t(failed ? "rideConnect.stale" : `rideConnect.${feed.source}`)}</span>
+      <span>{t(`rideConnect.${feed.source}`)}</span>
       {feed.source === "demo" && <p>{t("rideConnect.previewData")}</p>}
+      {feed.observedAt && <time dateTime={feed.observedAt}>
+        {t("rideConnect.reportedAt", { time: new Date(feed.observedAt).toLocaleTimeString(localeFor(language), {
+          hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata",
+        }) })}
+      </time>}
     </div>}
     <div className="ride-feed-grid">
       <Card as="section" variant="glass" className="ride-feed-card" aria-labelledby="ride-metro-heading">
@@ -71,9 +76,9 @@ export function TransitFeeds({ feed, now, failed, stationId, setStation, onTrack
                 <span className="ride-crowd" data-crowd={bus.crowd}><UsersRound size={15} aria-hidden="true" /> {t(`rideConnect.${bus.crowd}`)}</span>
                 <span className="ride-bus-eta">{t("rideConnect.eta")} <Countdown at={bus.arrivesAt} now={now} /></span>
               </div>
-              <button type="button" className="ride-text-button" onClick={() => onTrack(bus.id)}>
-                {t("rideConnect.track")} <ArrowUpRight size={15} aria-hidden="true" />
-              </button>
+              {(bus.position || bus.path.length > 0) && <button type="button" className="ride-text-button" onClick={() => onTrack(bus.id)}>
+                {t(feed.source === "live" && !bus.position ? "rideConnect.showRoute" : "rideConnect.track")} <ArrowUpRight size={15} aria-hidden="true" />
+              </button>}
             </li>;
           })}
         </ul> : <p className="muted">{t("rideConnect.noBuses")}</p>) : <p role="status">{loading}</p>}

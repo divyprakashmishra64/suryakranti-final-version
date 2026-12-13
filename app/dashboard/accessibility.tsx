@@ -21,7 +21,7 @@ export default function AccessibilityScreen({ charbaghWheelchair, initialStation
 
   return <main className="sahayata" id="main-content" tabIndex={-1} data-accessible={sahayataAccessible}>
     <div className="sahayata-content">
-      <header className="sahayata-hero civic-jali">
+      <header className="sahayata-hero">
         <div>
           <h1>{t("sahayata.name")}</h1>
           <p>{t("sahayata.intro")}</p>

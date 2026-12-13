@@ -25,7 +25,7 @@ export default function MapHub({ view, placeId, stationId, startLocation, energy
 
   return <main id="main-content" tabIndex={-1} className="map-hub">
     <div className="map-hub-content">
-      <header className="map-hub-heading civic-map-hero civic-jali">
+      <header className="map-hub-heading civic-map-hero">
         <div>
           <h1>{t("mapHub.title")}</h1>
           <p>{t("mapHub.intro")}</p>

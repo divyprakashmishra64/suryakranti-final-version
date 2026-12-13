@@ -25,6 +25,18 @@ test("public shell applies security headers and advertises an installable manife
   assert.match(worker.headers.get("cache-control") ?? "", /no-store/);
 });
 
+test("showcase data stays labelled, and its health check does not require a provider", async () => {
+  const [health, ride, readiness] = await Promise.all([
+    get("/api/health?check=readiness"), get("/api/ride-feed"), get("/api/station-readiness"),
+  ]);
+  assert.deepEqual(await health.json(), { status: "ok" });
+  assert.equal(health.headers.get("cache-control"), "no-store");
+  const feed = await ride.json();
+  assert.equal(feed.source, "demo");
+  assert.ok(feed.arrivals.length > 0 && feed.buses.length > 0);
+  assert.equal((await readiness.json()).source, "showcase");
+});
+
 test("showcase sessions reject cross-origin, malformed, and oversized requests", async () => {
   assert.equal((await demo({ headers: { Origin: "https://example.test" } })).status, 403);
   assert.equal((await demo({ headers: { "Content-Type": "text/plain" } })).status, 415);

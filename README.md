@@ -51,7 +51,11 @@ See the [Supabase Data API security guide](https://supabase.com/docs/guides/api/
 
 The default Leaflet street map uses [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles without a key. The Red Line geometry comes from [OpenStreetMap relation 8299495](https://www.openstreetmap.org/relation/8299495) under ODbL. The operator’s [annual report](https://portal.upmetrorail.com/documents/374/UPMRC_Annual_Report_2024-25_English.pdf) documents the operational corridor. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when deploying the showcase. Map tiles need a connection and are excluded from service-worker caching.
 
-GPS uses browser permission on HTTPS or localhost. The app keeps the fix in memory and measures straight-line distances. In-app driving directions use the public [OSRM demo API](https://project-osrm.org/docs/). Enable GPS sharing in Settings to send a rounded origin to OSRM. While the map is open, 38 bundled street routes from the default Hazratganj origin cover the fixed Metro, Discover, and charging pins without a network. These [route snapshots](lib/services/lucknow-street-routes.json) were computed with OSRM using [OpenStreetMap data](https://www.openstreetmap.org/copyright) under ODbL. Previously fetched routes from that origin also have a bounded device cache. GPS routes stay in memory. Destinations without a saved route show direct distance on a dashed line. Set `NEXT_PUBLIC_CARTO_BASEMAP_KEY` before building to offer the optional [CARTO Voyager layer](https://carto.com/blog/new-voyager-basemap/).
+The [Lucknow destination directory](public/data/lucknow-destinations.json) is a dated OpenStreetMap extract under ODbL 1.0. Map search loads it on demand for colonies, streets, mapped addresses and landmarks. Use `node scripts/build-lucknow-directory.mjs` to refresh it with one bounded Overpass query, or pass an existing Overpass JSON extract as an argument. Suggestions rank Metro stations by straight-line distance from the listed pin. Address coverage depends on the source data, and a street or neighbourhood pin may need a more precise destination.
+
+GPS uses browser permission on HTTPS or localhost. The app keeps the fix in memory and measures straight-line distances. The journey planner offers walking, cycling, and road directions with separate OSRM profiles. The keyless showcase uses the [OSRM community service](https://routing.openstreetmap.de/about.html). Enable GPS sharing in Settings to send a rounded origin to the routing provider. Custom pins and mapped private addresses use an in-app distance estimate and an optional external directions link. The app does not verify step-free street access.
+
+While the map is open, 38 bundled driving routes from the default Hazratganj origin cover fixed Metro, Discover, and charging pins without a network. These [route snapshots](lib/services/lucknow-street-routes.json) use [OpenStreetMap data](https://www.openstreetmap.org/copyright) under ODbL. Previously fetched public routes have a bounded device cache. GPS routes stay in memory. Destinations without a route use a dashed line and a distance estimate. Set `NEXT_PUBLIC_CARTO_BASEMAP_KEY` before building to offer the optional [CARTO Voyager layer](https://carto.com/blog/new-voyager-basemap/).
 
 The finder lists mapped fast chargers and provides neighbourhood searches, Shivanchal's published address and hours, and operator links for battery swapping. GoSmart settings save a local reference and never transmit the full card number. Discover uses [locally hosted, cropped WebP photos with per-image author and license credits](lib/services/lucknow-photo-credits.json).
 
@@ -74,6 +78,8 @@ SARVAM_API_KEY=your_key_here
 The server adapter uses `sarvam-105b` for replies, `saaras:v4` for transcription, and `bulbul:v4-flash` for speech. Cloud requests send the prompt and recent conversation or recorded audio to Sarvam and can use API credits. [Sarvam SDK integration](https://docs.sarvam.ai/api/integration/vercel-ai-sdk)
 
 ## Production and offline behavior
+
+Use the [release checklist](docs/release-checklist.md), [hosted deployment guide](docs/hosted-deployment.md), [staging account tests](docs/auth-staging.md), and [Android release instructions](docs/android-release.md) for deployment and release.
 
 ```sh
 npm run lint

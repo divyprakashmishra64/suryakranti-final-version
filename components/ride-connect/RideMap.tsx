@@ -19,7 +19,7 @@ export type RideLayer = "metro" | "road";
 const monuments = lucknowPlaces.filter(({ category }) => category === "monuments");
 const layers = [{ id: "metro", Icon: TrainFront }, { id: "road", Icon: CarFront }] as const;
 
-export function RideMap({ location, layer, setLayer, stationId, setStation, buses, now, trackedBus }: {
+export function RideMap({ location, layer, setLayer, stationId, setStation, buses, now, trackedBus, showcase }: {
   location: ReturnType<typeof useMapLocation>;
   layer: RideLayer;
   setLayer: (layer: RideLayer) => void;
@@ -28,6 +28,7 @@ export function RideMap({ location, layer, setLayer, stationId, setStation, buse
   buses: CityBus[];
   now: number;
   trackedBus?: string;
+  showcase: boolean;
 }) {
   const { t, language } = useI18n();
   const nearest = useMemo(() => nearestStation(location.point), [location.point]);
@@ -37,15 +38,16 @@ export function RideMap({ location, layer, setLayer, stationId, setStation, buse
     ? buses.filter(({ id }) => !trackedBus || id === trackedBus).map(({ path }) => path) : undefined,
   [layer, buses, trackedBus]);
   const deviceLocation = location.status === "device" || location.status === "lastKnown";
-  const street = useStreetRoute(location.point, selected.point, deviceLocation);
+  const street = useStreetRoute(location.point, selected.point, deviceLocation, true, "walk");
   const vehicles: VehicleMarker[] = layer === "road" ? [
+    ...(showcase ? ([
     { id: "rickshaw", kind: "rickshaw", label: t("rideConnect.mitra"),
       point: { lat: nearest.point.lat - .003, lng: nearest.point.lng + .0035 } },
     { id: "bike", kind: "bike", label: t("rideConnect.rental"),
-      point: { lat: nearest.point.lat + .002, lng: nearest.point.lng - .004 } },
+      point: { lat: nearest.point.lat + .002, lng: nearest.point.lng - .004 } }] satisfies VehicleMarker[]) : []),
     ...buses.flatMap((bus): VehicleMarker[] => {
       if (trackedBus && bus.id !== trackedBus) return [];
-      const point = busPosition(bus, now);
+      const point = showcase ? busPosition(bus, now) : bus.position;
       return point ? [{ id: bus.id, kind: "bus", point, label: `${t("rideConnect.bus")} ${bus.id}` }] : [];
     }),
   ] : [];

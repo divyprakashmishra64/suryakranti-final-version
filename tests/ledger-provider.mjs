@@ -56,6 +56,28 @@ globalThis.fetch = async (input, options = {}) => {
   }
 
   if (url.hostname !== "transit.example.test") return original(input, options);
+  if (url.pathname === "/auth/v1/health") {
+    assert.equal(headers.get("apikey"), "test-publishable");
+    return Response.json({ name: "GoTrue" });
+  }
+  if (url.pathname === "/feed/rides") {
+    assert.equal(token, "local-feed-fixture");
+    const now = Date.now();
+    return Response.json({ observedAt: new Date(now).toISOString(), buses: [], arrivals: [
+      { id: "train-one", stationId: "hazratganj", direction: "munshipulia", arrivesAt: now + 120_000 },
+      { id: "past-train", stationId: "hazratganj", direction: "airport", arrivesAt: now - 120_000 },
+    ] });
+  }
+  if (url.pathname === "/rest/v1/suryakranti_station_readiness") return Response.json([
+    { station_id: "hazratganj", feeder_count: 3, swap_bays: 1, lift_status: "ready",
+      observed_at: new Date(Date.now() - 3_600_000).toISOString() },
+  ]);
+  if (url.pathname === "/foot/route/v1/foot/80.948,26.850;80.93500,26.85800") return Response.json({
+    code: "Ok", routes: [{ distance: 1800, duration: 1200,
+      geometry: { coordinates: [[80.948, 26.85], [80.935, 26.858]] },
+      legs: [{ steps: [{ name: "Fixture Lane", distance: 1800, duration: 1200, maneuver: { type: "depart" } }] }],
+    }],
+  });
   if (url.pathname === "/auth/v1/token") {
     const { email, phone, password } = JSON.parse(options.body);
     const id = accountId(email, phone);

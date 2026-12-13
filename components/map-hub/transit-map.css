@@ -18,6 +18,35 @@
 .street-map-toolbar button[aria-pressed="true"] { color: var(--active-text); border-color: var(--primary); background: var(--subtle); }
 .street-map-notice { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--info-bg); color: var(--info-text); font-size: .78rem; }
 .street-map-notice a { margin-inline-start: 8px; font-weight: 700; }
+.metro-preview-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--subtle);
+}
+.metro-preview-control button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding-inline: 11px;
+  border: 1px solid var(--border-control);
+  border-radius: 7px;
+  background: var(--night);
+  color: var(--night-ink);
+  font-size: .78rem;
+  font-weight: 700;
+}
+.metro-preview-control button:hover { background: var(--night-raised); }
+.metro-preview-control button svg { color: var(--solar); }
+.metro-preview-control > div { display: grid; min-width: 0; font-size: .75rem; line-height: 1.35; }
+.metro-preview-control > div > span { color: var(--muted); }
+.metro-train-marker { pointer-events: none; }
+.metro-train-marker canvas { display: block; }
 .street-map-viewport {
   position: relative;
   isolation: isolate;
@@ -49,7 +78,7 @@
   background: var(--primary);
   box-shadow: 0 1px 5px #1c191566;
 }
-.street-map-pin-selected { background: var(--primary); }
+.street-map-pin-selected { background: var(--red-line); }
 .street-map-pin-place { background: #70565e; }
 .street-map-pin-bus, .street-map-pin-rickshaw, .street-map-pin-bike { background: #526c82; border-radius: 4px; }
 .street-map-pin-gps { background: #1872db; }

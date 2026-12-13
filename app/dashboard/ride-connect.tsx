@@ -43,13 +43,13 @@ export default function RideConnect() {
 
   return <main className="ride-connect" id="main-content" tabIndex={-1}>
     <div className="ride-content">
-      <header className="ride-hero civic-jali">
+      <header className="ride-hero">
         <Link href="/dashboard/map-hub"><ChevronLeft size={19} aria-hidden="true" />{t("rideConnect.back")}</Link>
         <h1>{t("rideConnect.title")}</h1>
         <p>{t("rideConnect.intro")}</p>
       </header>
       <RideMap location={location} layer={layer} setLayer={switchLayer} stationId={station} setStation={setStationId}
-        buses={feed?.buses ?? emptyBuses} now={now} trackedBus={trackedBus} />
+        buses={feed?.buses ?? emptyBuses} now={now} trackedBus={trackedBus} showcase={feed?.source === "demo"} />
       <TransitFeeds feed={feed} now={now} failed={failed} stationId={station} setStation={setStationId} onTrack={trackBus} />
       <RideOptions station={stationName(nearest.station, language)} setMode={setMode} />
       <FareEstimator mode={mode} setMode={setMode} />

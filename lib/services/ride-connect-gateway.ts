@@ -20,7 +20,7 @@ export type CityBus = {
   path: MapPoint[];
   position?: MapPoint;
 };
-export type RideFeed = { source: "demo" | "live"; arrivals: Arrival[]; buses: CityBus[] };
+export type RideFeed = { source: "demo" | "live" | "unavailable"; arrivals: Arrival[]; buses: CityBus[]; observedAt?: string };
 
 export const arrivalStations = mappedStations.map(({ station }) => station);
 export const officialBusTimetable = "https://citybus.upgov.net/time-table";
@@ -44,12 +44,8 @@ function nextArrival(now: number, interval: number, offset: number) {
   return (Math.floor((now - offset * minute) / period) + 1) * period + offset * minute;
 }
 
-// Normalize municipal PIDS arrivals and city bus AVL/occupancy snapshots in a
-// server adapter before replacing this mock. Keep operator credentials server-side.
-export const rideFeedGateway: { read: () => Promise<RideFeed> } = {
-  async read() {
-    const now = Date.now();
-    return {
+export function showcaseRideFeed(now = Date.now()): RideFeed {
+  return {
       source: "demo",
       arrivals: arrivalStations.flatMap(({ id: stationId }, index) => [
         { id: `${stationId}-north`, stationId, direction: "munshipulia", arrivesAt: nextArrival(now, 6, index * 2) },
@@ -61,9 +57,8 @@ export const rideFeedGateway: { read: () => Promise<RideFeed> } = {
         const crowd = crowds[(Math.floor(departedAt / (bus.headway * minute)) + index) % crowds.length];
         return { ...bus, arrivesAt, departedAt, crowd };
       }),
-    };
-  },
-};
+  };
+}
 
 export function busPosition(bus: CityBus, now: number): MapPoint | undefined {
   if (bus.position || bus.path.length < 2) return bus.position ?? bus.path[0];

@@ -84,11 +84,12 @@ try {
       const { requestId, request } = event.params;
       const url = new URL(request.url);
       let response;
-      if (url.hostname === "router.project-osrm.org") {
+      if (url.origin === origin && url.pathname === "/api/street-route") {
         directions++;
-        const fixture = { code: "Ok", routes: [{ distance: 2600, duration: 420, geometry: {
-          coordinates: [[80.948, 26.85], [80.935, 26.858], [80.9122, 26.8713]],
-        }, legs: [{ steps: [{ name: "Haider Road", distance: 2600, duration: 420, maneuver: { type: "depart" } }] }] }] };
+        const mode = JSON.parse(request.postData ?? "{}").mode;
+        const fixture = { meters: 2600, seconds: 420, mode, community: true, points: [
+          { lng: 80.948, lat: 26.85 }, { lng: 80.935, lat: 26.858 }, { lng: 80.9122, lat: 26.8713 },
+        ], steps: [{ text: "Start on Haider Road", road: "Haider Road", meters: 2600, seconds: 420, maneuver: "depart" }] };
         response = call("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: [
           { name: "Content-Type", value: "application/json" }, { name: "Access-Control-Allow-Origin", value: "*" },
         ], body: Buffer.from(JSON.stringify(fixture)).toString("base64") });
@@ -152,7 +153,7 @@ try {
   await call("Runtime.enable");
   await call("Page.enable");
   await call("Network.enable");
-  await call("Fetch.enable", { patterns: [{ urlPattern: "https://*/*" }] });
+  await call("Fetch.enable", { patterns: [{ urlPattern: "https://*/*" }, { urlPattern: `${origin}/api/street-route` }] });
   await call("Browser.grantPermissions", { permissions: ["geolocation"], origin });
   await call("Emulation.setGeolocationOverride", { latitude: 26.8325, longitude: 80.9231, accuracy: 16 });
   await call("Page.addScriptToEvaluateOnNewDocument", { source: `
@@ -206,6 +207,51 @@ try {
   await waitFor(`${element(".left-sidebar [aria-current='location']")}?.getAttribute('href') === '/home#journey-planner'`);
   await click(".left-sidebar a[href='/map']");
   await locationReady("/map", element(".journey-controls"));
+
+  phase = "3D Metro on the UPMRC street map";
+  const trainCanvas = element(".metro-train-marker canvas");
+  const trainMarker = element(".metro-train-marker");
+  const playMetro = ".metro-preview-control button";
+  const transform = `${trainMarker}?.style.transform`;
+  await waitFor(`${trainCanvas}?.getContext('2d').getImageData(0, 0, ${trainCanvas}.width, ${trainCanvas}.height).data.some((value, index) => index % 4 === 3 && value > 0)`, "rendered Metro carriages");
+  assert.equal(await evaluate(`${element(playMetro)}.getAttribute('aria-pressed')`), "false");
+  await click(playMetro);
+  await waitFor(`${element(playMetro)}.getAttribute('aria-pressed') === 'true'`);
+  const startingPosition = await evaluate(transform);
+  await waitFor(`${transform} !== ${quote(startingPosition)}`, "Metro travels along the map");
+  await click(playMetro);
+  await waitFor(`${element(playMetro)}.getAttribute('aria-pressed') === 'false'`);
+
+  phase = "destination search and nearest Metro";
+  const destinationInput = ".map-destination-search input";
+  await change(destinationInput, "Aishbagh Lucknow");
+  await waitFor("document.querySelectorAll('.destination-search-results li').length >= 2");
+  assert.match(await content(".destination-search-results"), /Neighbourhood.*Durgapuri.*Indian Railways.*Durgapuri/s);
+  await click(".destination-search-results a[href*='place=aishbagh-railway']");
+  await waitFor(`location.pathname === '/map' && ${element(".journey-arrival-note")}?.textContent.includes('Aishbagh Railway Station')`);
+  assert.match(await content(".journey-arrival-note"), /Durgapuri.*straight line/);
+  await change(destinationInput, "26.83889, 80.90597");
+  await waitFor(`${element(".destination-search-results a")}?.href.includes('pin=')`);
+  await change(destinationInput, "28.6139, 77.2090");
+  await waitFor(`${element(".map-destination-search [role=status]")}?.textContent.includes('near Lucknow')`);
+  phase = "Lucknow colonies, addresses and landmarks";
+  await change(destinationInput, "Vineet Khand Gomti Nagar");
+  const fullColony = `${element(".destination-search-results")}?.textContent.includes('Vineet Khand')`;
+  await waitFor(fullColony, "Vineet Khand in the city directory").catch(async (error) => {
+    const state = await content(".map-destination-search");
+    throw new Error(`City directory did not return the colony: ${state.trim()} ${JSON.stringify(exceptions)}`, { cause: error });
+  });
+  await change(destinationInput, "Sector 14 Indira Nagar");
+  await waitFor(`${element(".destination-search-results")}?.textContent.includes('Power House Sector 14')`);
+  await change(destinationInput, "10 Ashok Marg");
+  await waitFor(`${element(".destination-search-results a[href*='osm=']")}?.textContent.includes('10 Ashok Marg')`);
+  await change(destinationInput, "999999 Ashok Marg");
+  await waitFor(`${element(".map-destination-search [role=status]")}?.textContent.includes('No match')`);
+  assert.equal(await evaluate("document.querySelectorAll('.destination-search-results a').length"), 0);
+  await change(destinationInput, "Sahara Hospital");
+  await waitFor(`${element(".destination-search-results a[href*='osm=']")}?.textContent.includes('Sahara Hospital')`);
+  await click(".destination-search-results a[href*='osm=']");
+  await waitFor(`location.search.includes('osm=') && ${element(".journey-arrival-note")}?.textContent.includes('Sahara Hospital')`);
 
   phase = "mobile navigation, settings and role selection";
   await viewport(390, 844);

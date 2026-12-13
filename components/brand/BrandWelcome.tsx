@@ -7,7 +7,6 @@ import { useSpokenText } from "@/components/ReadAloud";
 import { StatusMessage } from "@/components/Screen";
 import { useI18n } from "@/lib/i18n";
 import { brand } from "@/lib/branding";
-import { SuryakrantiLogo } from "./SuryakrantiLogo";
 
 const welcome = {
   en: {
@@ -36,41 +35,33 @@ export function BrandWelcome({ deleted }: { deleted: boolean }) {
   const subtitle = brand.tagline(language);
   const audio = useSpokenText(`${brand.name}. ${subtitle}. ${line}. ${corridors}. ${enter}.`);
   return <main id="main-content" tabIndex={-1} className="brand-welcome">
+    <h1 className="sr-only">{brand.name}</h1>
+    <figure className="brand-scene">
+      <Image src={brand.artwork} alt={subtitle} width={1254} height={1254} unoptimized preload />
+      <span className="brand-sunlight" aria-hidden="true" />
+    </figure>
     <div className="brand-welcome-content">
-      <div className="brand-intro">
-        <SuryakrantiLogo variant="hero" className="brand-emblem" />
-        <h1>{brand.name}</h1>
-        <p className="brand-subtitle">{subtitle}</p>
-        <p className="brand-corridor">
-          <strong><i aria-hidden="true" />{line}</strong>
-          <span className="brand-corridor-divider" aria-hidden="true">•</span>
-          <span>{corridors}</span>
-        </p>
-      </div>
       {deleted && <StatusMessage tone="success">{t("settings.deleted")}</StatusMessage>}
-      <fieldset className="brand-languages">
-        <legend className="sr-only">{t("language.label")}</legend>
-        {(["en", "hi", "awa"] as const).map((option) => <label key={option} lang={option}>
-          <input className="sr-only" type="radio" name="welcome-language" value={option}
-            checked={option === language} onChange={() => setLanguage(option)} />
-          <span>{t(`language.${option}`)}</span>
-        </label>)}
-      </fieldset>
+      <p className="brand-corridor"><i aria-hidden="true" />{line}<span className="sr-only"> · {corridors}</span></p>
       <div className="brand-actions">
         <BigButton className="brand-continue" href="/auth">
           <span>{enter}</span>
           <ArrowRight size={18} aria-hidden="true" />
         </BigButton>
+        <fieldset className="brand-languages">
+          <legend className="sr-only">{t("language.label")}</legend>
+          {(["en", "hi", "awa"] as const).map((option) => <label key={option} lang={option}>
+            <input className="sr-only" type="radio" name="welcome-language" value={option}
+              checked={option === language} onChange={() => setLanguage(option)} />
+            <span>{t(`language.${option}`)}</span>
+          </label>)}
+        </fieldset>
         <BigButton variant="quiet" className="brand-audio" onClick={audio.toggle}
           icon={audio.speaking ? <Square size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}>
           {audio.speaking ? t("voice.stop") : audioLabel}
         </BigButton>
       </div>
       {audio.unavailable && <p role="status">{t("voice.unavailable")}</p>}
-    </div>
-    <div className="brand-scene" aria-hidden="true">
-      <Image src={brand.elevation} alt="" width={1536} height={1024}
-        sizes="(min-width: 860px) 60vw, 100vw" preload />
     </div>
   </main>;
 }

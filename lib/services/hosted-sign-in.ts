@@ -6,9 +6,11 @@ import type { supabaseConfig } from "./hosted-supabase";
 
 type Config = NonNullable<ReturnType<typeof supabaseConfig>>;
 
+export const signInEmail = z.string().trim().toLowerCase().pipe(z.email().max(254));
+
 export const signInIdentifier = z.discriminatedUnion("method", [
   z.object({ method: z.literal("phone"), phone: z.string().regex(/^\+91\d{10}$/) }).strict(),
-  z.object({ method: z.literal("email"), email: z.string().trim().toLowerCase().pipe(z.email().max(254)) }).strict(),
+  z.object({ method: z.literal("email"), email: signInEmail }).strict(),
 ]);
 
 const grant = z.object({ access_token: z.string().min(1).max(3500), expires_in: z.number().int().positive().max(86_400), user: supabaseUser });

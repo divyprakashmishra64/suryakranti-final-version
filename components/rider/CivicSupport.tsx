@@ -44,7 +44,7 @@ const feedbackTopics = ["Technical issue", "Station information", "Accessibility
 type FeedbackEntry = { id: string; topic: string; note: string };
 const feedbackKey = "suryakranti.feedback-drafts";
 
-export function CivicFeedback() {
+export function CivicFeedback({ supportEmail }: { supportEmail?: string }) {
   const [notes, setNotes] = useState<FeedbackEntry[]>([]);
   const [status, setStatus] = useState("");
   const [error, setError] = useState(false);
@@ -85,7 +85,8 @@ export function CivicFeedback() {
 
   return <section id="grievance" className="panel stack" aria-labelledby="feedback-title">
     <h2 id="feedback-title">Feedback and trip concerns</h2>
-    <p>You can prepare a note here. Notes stay in this tab. Leave out ticket codes, contact details and private information.</p>
+    <p>You can prepare a note here. Notes stay in this tab until you choose to share them. Leave out ticket codes, contact details and private information.</p>
+    {supportEmail && <a href={`mailto:${supportEmail}`}>Email Suryakranti support</a>}
     <form className="stack-tight" onSubmit={save}>
       <label className="field">Topic<select name="topic">{feedbackTopics.map((topic) => <option key={topic}>{topic}</option>)}</select></label>
       <label className="field">What happened?<textarea name="note" required minLength={12} maxLength={600} rows={4} /></label>
@@ -93,7 +94,9 @@ export function CivicFeedback() {
     </form>
     {status && <p role={error ? "alert" : "status"}>{status}</p>}
     <details onToggle={(event) => openHistory(event.currentTarget.open)}><summary>Notes saved in this tab</summary>
-      {notes.length ? <ul className="native-list">{notes.map(({ id, topic, note }) => <li key={id}><strong>{topic}</strong> · <code>{id}</code><p>{note}</p></li>)}</ul>
+      {notes.length ? <ul className="native-list">{notes.map(({ id, topic, note }) => <li key={id}><strong>{topic}</strong> · <code>{id}</code><p>{note}</p>
+        {supportEmail && <a href={`mailto:${supportEmail}?subject=${encodeURIComponent(`Suryakranti · ${topic} · ${id}`)}&body=${encodeURIComponent(note)}`}>Open as an email draft</a>}
+      </li>)}</ul>
         : <p>There are no saved notes in this tab.</p>}
       {notes.length > 0 && <BigButton variant="quiet" onClick={() => {
         try { sessionStorage.removeItem(feedbackKey); setNotes([]); setError(false); setStatus("Notes cleared."); }

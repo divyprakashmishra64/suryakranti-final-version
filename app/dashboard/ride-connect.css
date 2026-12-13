@@ -76,7 +76,7 @@
 .ride-viewport-card.panel { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; padding: 8px; }
 .ride-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; padding: 4px 7px; color: var(--muted); font-size: .73rem; }
 .ride-map-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.ride-map-legend :is(.ride-map-rail-key, .ride-map-bus-key, .ride-map-walk-key)::before { content: ""; width: 17px; border-top: 3px solid light-dark(#a35b4c, #d48c72); }
+.ride-map-legend :is(.ride-map-rail-key, .ride-map-bus-key, .ride-map-walk-key)::before { content: ""; width: 17px; border-top: 3px solid var(--red-line); }
 .ride-map-legend .ride-map-bus-key::before { border-color: light-dark(#136b54, #92ddbd); }
 .ride-map-legend .ride-map-walk-key::before { border-top-style: dashed; border-color: light-dark(#9a6b12, #f2c66d); }
 .ride-map-legend svg { color: var(--primary-strong); }

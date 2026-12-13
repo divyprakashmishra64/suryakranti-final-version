@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { signInEmail } from "@/lib/services/hosted-sign-in";
 import { showcaseEnabled, supabaseConfig } from "@/lib/services/hosted-supabase";
 import { apiError, minuteBudget, readJson, RequestBodyError, sameOrigin } from "@/lib/services/server-request";
 
-const email = z.email().max(254);
-const requestCode = z.object({ email }).strict();
-const resetPassword = z.object({ email, code: z.string().regex(/^\d{6,10}$/), password: z.string().min(12).max(72)
+const requestCode = z.object({ email: signInEmail }).strict();
+const resetPassword = z.object({ email: signInEmail, code: z.string().regex(/^\d{6,10}$/), password: z.string().min(12).max(72)
   .refine((value) => Buffer.byteLength(value, "utf8") <= 72) }).strict();
 const recoveryGrant = z.object({ access_token: z.string().min(1).max(3500) });
 const sendBudget = minuteBudget(2, 30);
@@ -17,7 +17,7 @@ function configForRecovery() {
 }
 
 function accountKey(address: string) {
-  return createHash("sha256").update(address.toLowerCase()).digest("hex");
+  return createHash("sha256").update(address).digest("hex");
 }
 
 function authRequest(config: NonNullable<ReturnType<typeof supabaseConfig>>, endpoint: string, method: string,

@@ -46,8 +46,16 @@
 
 - `SURYAKRANTI_CORRIDOR_FEED_URL` accepts HTTPS JSON with `observedAt` (ISO timestamp) and optional `firstDeparture` / `lastDeparture` (HH:mm IST toward Munshipulia), `lift` (`available` or `out-of-service`), `pm25` (µg/m³) and `cpcbAqi` (whole number on the Indian scale). Use an authorized source and include only observations current at that timestamp. The app rejects stale snapshots and displays unavailable fields in their place.
 - `SURYAKRANTI_ENERGY_FEED_URL` and the optional server token enable operator-reported charging and swap availability. Official station amenities and the approved East–West engineering alignment require published operator records.
+- `SURYAKRANTI_RIDE_FEED_URL` returns a normalized HTTPS JSON snapshot containing `observedAt` (ISO 8601), `arrivals` and `buses`. Each arrival has `id`, `stationId`, `direction` (`airport` or `munshipulia`), and `arrivesAt` (Unix milliseconds). Each bus has `id`, `from`, `to`, `first`, `last` (HH:mm IST), `headway` in minutes, `departedAt`, `arrivesAt` (Unix milliseconds), `crowd` (`low`, `moderate` or `high`), a `path` array of `{ lat, lng }` points, and an optional `position`. Only reported bus positions appear on the hosted map. A snapshot older than two minutes is unavailable.
+- `SURYAKRANTI_STATION_FEED_URL` returns an array of rows with `station_id`, `feeder_count`, `swap_bays`, `lift_status` (`ready`, `limited`, `unavailable` or `unknown`), and `observed_at` (ISO 8601). Counts can be null. Rows beyond 15 minutes are ignored. The existing Supabase readiness view is an alternate source when the URL is unset. Each endpoint accepts an optional server-only bearer token using the corresponding `_TOKEN` setting.
 - BHIM UPI displays a non-payable estimate. Merchant settlement requires an approved provider, transaction status callbacks and reconciliation. On-device passes, example credits and travel estimates cannot establish an actual booking, payment or certified offset.
 - An independent review is required before describing any emissions model, batch or receipt as certified under CCTS or a UNFCCC program.
+
+## Street routing and monitoring
+
+- Set the three `SURYAKRANTI_OSRM_*` URLs to an approved OSRM deployment with separate routing data for driving, walking, and cycling. Each URL includes the route API path and profile, up to the coordinate pair. The built-in [community routing service](https://routing.openstreetmap.de/about.html) supports light, noncommercial showcase traffic subject to its usage limits. Use an approved capacity plan for public deployment.
+- The browser sends route requests to the app as a JSON POST. Rounded GPS coordinates are included only with the rider's routing consent. The app does not cache those routes on the server or in persistent browser storage. Confirm your provider and logging policies before publishing.
+- Use `/api/health` for availability and `/api/health?check=readiness` to check the hosted authentication endpoint. Monitor delivery failures, error rates, and availability through the host and providers. Readiness checks reachability and do not exercise OTP delivery or ledger writes.
 
 ## Local checks
 

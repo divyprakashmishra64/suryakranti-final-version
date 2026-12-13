@@ -106,22 +106,8 @@
   place-items: center;
   overflow: hidden;
   background: var(--subtle);
-  color: #f4d586;
+  color: var(--muted);
 }
-.map-hub-place-visual[data-category="parks"] { background: var(--subtle); }
-.map-hub-place-visual[data-category="shops"] { background: radial-gradient(ellipse at 70% 0%, #e5b95069, transparent 68%), linear-gradient(120deg, #714737, #4b2d23); }
-.map-hub-place-visual::after {
-  position: absolute;
-  z-index: -1;
-  top: 25%;
-  width: 120px;
-  height: 150px;
-  border: 1px solid #f9d77680;
-  border-radius: 60px 60px 0 0;
-  box-shadow: 0 0 0 10px #f9d77629, 0 0 0 21px #f9d77622;
-  content: "";
-}
-.map-hub-place-visual:has(img)::after { display: none; }
 .map-hub-place-visual img { object-fit: cover; object-position: 50% 44%; }
 .map-hub-place-info { display: grid; align-content: start; gap: 4px; padding: 14px; }
 .map-hub-place-info h3 { color: var(--primary-strong); font-size: 1.03rem; }

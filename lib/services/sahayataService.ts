@@ -1,4 +1,4 @@
-import { readinessResponse, showcaseReadiness, type NetworkReadiness } from "./network-readiness";
+import { readinessResponse, unavailableReadiness, type NetworkReadiness } from "./network-readiness";
 import { readSample } from "./store";
 
 export const sahayataService = {
@@ -6,8 +6,8 @@ export const sahayataService = {
     try {
       const response = await fetch("/api/station-readiness", { signal });
       if (response.ok) return readinessResponse.parse(await response.json());
-    } catch { /* Offline and unavailable feeds use the labelled showcase snapshot. */ }
-    return showcaseReadiness;
+    } catch { /* The caller shows that station observations are unavailable. */ }
+    return unavailableReadiness;
   },
   demoDispatches() {
     return readSample((state) => (state.sahayataDispatches ?? []).filter(({ riderId }) => /^R-\d+$/.test(riderId)));

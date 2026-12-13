@@ -152,7 +152,7 @@
 }
 .workspace-drawer[open] { transform: translateX(0); }
 @starting-style { .workspace-drawer[open] { transform: translateX(-100%); } }
-.workspace-drawer::backdrop { background: #30271b52; backdrop-filter: blur(5px); }
+.workspace-drawer::backdrop { background: #09182575; backdrop-filter: blur(5px); }
 html:has(.workspace-drawer[open]) { overflow: hidden; }
 .workspace-drawer-surface {
   display: flex;

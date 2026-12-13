@@ -7,106 +7,114 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.surya-brand svg { width: 28px; height: 28px; }
-.surya-brand--lockup svg { width: 36px; height: 36px; }
-.surya-brand--hero svg { width: 76px; height: 76px; }
-.surya-brand-sun { stroke: var(--accent); }
-.surya-brand-rail { stroke: var(--primary); }
-.surya-brand-name {
-  display: grid;
-  line-height: 1;
-  font: 400 1.5rem / 1 var(--font-heading);
-}
-.surya-brand-name small {
+.surya-brand-emblem { flex: none; border-radius: 50%; box-shadow: 0 0 0 1px #cfa36070; }
+.surya-brand-name { display: grid; font: 400 1.5rem / 1 var(--font-heading); }
+.surya-brand-name small, .splash-city [lang="ur"] {
   justify-self: start;
-  color: var(--muted);
-  font: 400 .61rem / 1.4 "Noto Nastaliq Urdu", "Nirmala UI", "Segoe UI", serif;
+  font-family: "Noto Nastaliq Urdu", "Nirmala UI", "Segoe UI", serif;
 }
+.surya-brand-name small { color: var(--muted); font-size: .61rem; line-height: 1.4; }
 
+.app-shell :is(.topbar, .left-sidebar, .workspace-drawer-surface, .brand-welcome,
+  .civic-home .screen-header, .civic-map-hero, .dashboard-hero, .ride-hero, .wallet-hero, .sahayata-hero,
+  .map-hub-station-head, .ride-proximity-hero) {
+  color-scheme: dark;
+  --bg: var(--night);
+  --surface: var(--night-raised);
+  --subtle: var(--night-raised);
+  --text: var(--night-ink);
+  --muted: var(--night-muted);
+  --line: var(--night-line);
+  --border-control: #9aabae;
+  --focus: var(--solar);
+  --primary: var(--solar);
+  --primary-strong: var(--night-ink);
+  --on-primary: var(--on-accent);
+  --active-text: var(--night-ink);
+  --workspace-active: #274257;
+  --error-text: #ffc2ba;
+  color: var(--text);
+}
 .topbar { background: var(--bg); }
 .topbar .topbar-inner { min-height: 64px; padding: 4px clamp(16px, 3vw, 40px); }
 .topbar .wordmark { min-height: 48px; }
 .topbar .topbar-sahayak { border-color: var(--line); border-radius: 24px; background: var(--surface); }
+.topbar .topbar-sahayak svg { color: var(--solar); }
+.topbar.splash-header { border-color: transparent; background: var(--night-deep); }
+.splash-city { display: grid; line-height: 1.25; }
+.splash-city small { margin-top: 2px; color: var(--muted); font-size: .67rem; }
 
 .brand-welcome {
+  --welcome-controls: 116px;
   min-height: calc(100dvh - 65px);
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  padding: clamp(20px, 4dvh, 48px) max(24px, calc((100% - 1320px) / 2));
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 61%, #2e3c49 0, var(--night) 43%, var(--night-deep) 97%);
+}
+.brand-welcome::before {
+  content: "";
+  position: absolute;
+  inset: 0 -3%;
+  z-index: -1;
+  background: center 39% / 100% calc(100% - 70px) no-repeat url("/brand/suryakranti-welcome.jpg");
+  opacity: .5;
+  filter: blur(46px);
+  mask-image: linear-gradient(transparent, black 28%, black 69%, transparent);
+  pointer-events: none;
 }
 .brand-scene {
-  position: absolute;
-  inset: 0 0 0 40%;
-  z-index: -1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 58% 52%, #f8eddb 0%, var(--bg) 74%);
-}
-.brand-scene img {
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  max-height: 100%;
-  object-fit: contain;
-  mix-blend-mode: multiply;
-  mask-image: linear-gradient(to bottom, transparent, #000 2%, #000 96%, transparent),
-    linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+  position: relative;
+  place-self: center;
+  width: min(100%, 880px, max(230px, calc(100svh - 65px - var(--welcome-controls))));
+  mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent),
+    linear-gradient(transparent, black 5%, black 95%, transparent);
   mask-composite: intersect;
 }
-.brand-welcome-content { display: grid; justify-items: start; gap: 16px; width: min(40vw, 544px); }
-.brand-intro { display: grid; justify-items: start; gap: 16px; }
-html[lang] .brand-welcome h1 {
-  font-family: var(--font-heading);
-  font-size: clamp(56px, 7.1vw, 108px);
-  line-height: .98;
-  font-weight: 400;
-  letter-spacing: -.022em;
-  color: var(--text);
+.brand-scene img { display: block; width: 100%; height: auto; }
+.brand-sunlight {
+  position: absolute;
+  inset: 1% 29% auto;
+  height: 20%;
+  background: radial-gradient(ellipse, #ffd27c60, transparent 65%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: brand-sunrise 2.8s ease-out both;
+  pointer-events: none;
 }
-.brand-subtitle {
-  color: var(--muted);
-  font-size: clamp(16px, 1.5vw, 20px);
-  line-height: 1.5;
-  max-width: 36ch;
-  text-wrap: pretty;
+@keyframes brand-sunrise {
+  0% { opacity: 0; transform: translateY(6%); }
+  35% { opacity: .76; }
+  100% { opacity: 0; transform: translateY(-9%); }
+}
+@media (prefers-reduced-motion: reduce) { .brand-sunlight { animation: none; } }
+
+.brand-welcome-content {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 4px 12px max(14px, env(safe-area-inset-bottom));
+  text-align: center;
 }
 .brand-corridor {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: .72rem;
-  line-height: 1.45;
-}
-.brand-corridor strong {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: var(--text);
-  font-weight: 600;
+  gap: 6px;
+  color: var(--muted);
+  font-size: .73rem;
 }
-.brand-corridor i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+.brand-corridor i { width: 8px; height: 8px; border-radius: 50%; background: #e97765; }
+.brand-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; max-width: 100%; }
 .brand-languages {
   display: inline-grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  width: min(100%, 304px);
+  gap: 2px;
+  padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--subtle);
+  border-radius: 10px;
+  background: var(--bg);
 }
 .brand-languages label, .auth-role label { min-width: 0; cursor: pointer; }
 .brand-languages span, .auth-role span {
@@ -129,42 +137,16 @@ html[lang] .brand-welcome h1 {
   font-weight: 600;
 }
 .brand-languages input:focus-visible + span, .auth-role input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 1px; }
-.brand-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.brand-actions .brand-continue {
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  padding-inline: 16px;
-  border-radius: 8px;
-  font-weight: 600;
-}
-.brand-actions .brand-audio {
-  min-height: 44px;
-  padding-inline: 12px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: .85rem;
-  font-weight: 500;
+.brand-actions .brand-continue { flex: 0 1 auto; min-height: 52px; padding-inline: 16px; border-radius: 8px; }
+.brand-actions .brand-audio { flex: 0 1 auto; min-height: 48px; border-color: var(--line); font-size: .85rem; }
+@media (max-width: 670px) {
+  .brand-welcome { --welcome-controls: 160px; }
+  .brand-scene { mask-image: linear-gradient(transparent, black 3%, black 97%, transparent); }
+  .brand-welcome::before { opacity: .26; }
+  .brand-actions { width: min(100%, 416px); }
+  .brand-actions .brand-continue { flex-basis: 100%; }
 }
 
-@media (min-width: 860px) and (max-height: 680px) {
-  .brand-welcome { padding-block: 16px; }
-  .brand-welcome-content, .brand-intro { gap: 12px; }
-  html[lang] .brand-welcome h1 { font-size: clamp(56px, 6vw, 84px); }
-}
-@media (max-width: 859px) {
-  .brand-welcome { grid-template-rows: auto minmax(0, 1fr); padding: 32px 16px 12px; text-align: center; }
-  .brand-welcome-content, .brand-intro, .brand-emblem.surya-brand { justify-items: center; }
-  .brand-welcome-content { width: min(100%, 520px); margin-inline: auto; }
-  .brand-corridor, .brand-actions { justify-content: center; }
-  .brand-scene { position: relative; inset: auto; width: 100%; height: clamp(180px, 55vw, 400px); }
-}
-@media (max-width: 430px) {
-  .brand-corridor-divider { display: none; }
-  .brand-corridor > span:last-child { flex-basis: 100%; }
-}
 
 .auth-context { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .auth-role-note { color: var(--muted); font-size: .76rem; }
@@ -180,6 +162,9 @@ html[lang] .brand-welcome h1 {
 .auth-network-next { border-inline-start: 2px solid var(--primary); padding-inline-start: 8px; }
 .auth-reference-links { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .auth-header { padding-block: 4px 8px; }
+.auth-card .auth-submit.button:not(:disabled) { background: var(--solar); color: var(--on-accent); }
+.auth-heritage figcaption { background: var(--night); color: var(--night-muted); }
+.auth-heritage figcaption strong { color: var(--night-ink); }
 .auth-role { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
 .auth-role legend { padding-inline: 4px; font-size: .78rem; color: var(--muted); }
 .auth-role label { text-align: center; }
@@ -276,8 +261,4 @@ html[lang] .brand-welcome h1 {
   .journey-layout { grid-template-columns: minmax(0, 1.9fr) minmax(330px, 1fr); align-items: start; }
   .trip-log-layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 }
-@media (max-width: 899px) {
-}
 @media (max-width: 450px) { .auth-preview-tabs svg { display: none; } }
-@media (prefers-reduced-motion: reduce) {
-}

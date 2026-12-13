@@ -11,6 +11,8 @@ import { mapHubMessages } from "./messages/map-hub";
 import { rideConnectMessages } from "./messages/ride-connect";
 import { sahayataMessages } from "./messages/sahayata";
 import { walletMessages } from "./messages/wallet";
+import { journeyMessages } from "./messages/journey";
+import { commuterSettingsMessages } from "./messages/commuter-settings";
 
 export type Language = "en" | "hi" | "awa";
 export type TextSize = "normal" | "large" | "extra";
@@ -86,7 +88,7 @@ function messagesFor(language: Language): Record<string, string> {
   return {
     ...navigationMessages[language], ...coreMessages[language], ...tripMessages[language], ...adminMessages[language],
     ...authMessages[language], ...dashboardMessages[language], ...mapHubMessages[language], ...rideConnectMessages[language],
-    ...sahayataMessages[language], ...walletMessages[language],
+    ...sahayataMessages[language], ...walletMessages[language], ...journeyMessages[language], ...commuterSettingsMessages[language],
   };
 }
 

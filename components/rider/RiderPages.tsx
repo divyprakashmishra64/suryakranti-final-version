@@ -5,6 +5,7 @@ import {
   Hand, House, Landmark, Leaf, LogOut, MapPin, ScanLine, Send, Share2,
   Ticket, TrainFront, Trash2, Trophy, WifiOff,
 } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { formatDate, localeFor, useI18n, type Language, type TextSize } from "@/lib/i18n";
@@ -147,7 +148,11 @@ export function RiderHome() {
     return () => window.removeEventListener("suryakranti:dmrv-sync", update);
   }, [refresh]);
   const name = (stationId: string | null) => stationName(data?.stations.find((station) => station.id === stationId), language);
-  return <Screen className="civic-home" title={t("home.title")} intro={t("home.hello", { name: riderName })} eyebrow={t("app.context")} actions={<SahayataLink />}>
+  return <Screen className="civic-home" title={t("home.title")} intro={t("home.hello", { name: riderName })} eyebrow={t("app.context")}
+    actions={<SahayataLink />} headerArtwork={<div className="home-artwork">
+      <Image src="/heritage/lucknow-metro-at-dusk.webp" alt="" fill
+        sizes="(max-width: 767px) 100vw, (max-width: 1023px) 48vw, 550px" />
+    </div>}>
     <div className="stack">
       <nav className="home-taskbar" aria-label="Commuter shortcuts">
         <BigButton id="journey-planner" href="/map" icon={<MapPin size={19} aria-hidden="true" />}>Plan a journey</BigButton>
@@ -159,7 +164,7 @@ export function RiderHome() {
       {data ? <div className="civic-bento home-bento">
           <WeeklySavings ledger={{ receipts: data.receipts, timestamp: data.fetchedAt }} />
           <MonthlyImpact receipts={data.receipts} timestamp={data.fetchedAt} commute={data.commute} />
-          <div className="panel balance-card civic-jali">
+          <div className="panel balance-card">
             <StatCard label="Green Points" value={t("points.withNumber", { points: source === "hosted"
               ? data.receipts.reduce((sum, { receipt }) => sum + (receipt?.greenPoints ?? 0), 0) : data.balance })}
               detail={source === "hosted" ? "From verified receipts synced to this device." : t("home.balanceCopy")} icon={<Coins aria-hidden="true" />} />
@@ -485,7 +490,7 @@ export function SettingsPage() {
 
 const faqIcons = { scan: ScanLine, points: Coins, manual: Hand, hold: FileQuestion };
 
-export function HelpPage() {
+export function HelpPage({ supportEmail }: { supportEmail?: string }) {
   const { t } = useI18n();
   const [question, setQuestion] = useState("");
   const value = question.trim().toLocaleLowerCase();
@@ -519,7 +524,7 @@ export function HelpPage() {
       </section>
       <SafetyContacts />
       <CivicTrust />
-      <CivicFeedback />
+      <CivicFeedback supportEmail={supportEmail} />
       <section className="panel stack">
         <h2>{t("help.guide")}</h2>
         <ol className="native-list">{["help.step1", "help.step2", "help.step3"].map((key) => <li key={key}>{t(key)}</li>)}</ol>

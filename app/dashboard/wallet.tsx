@@ -32,7 +32,7 @@ export default function Wallet() {
   const tab = selected === "ev" || selected === "upi" ? selected : "carbon";
   return <main id="main-content" tabIndex={-1} className="wallet-screen">
     <div className="wallet-content">
-      <header className="wallet-hero civic-jali"><h1>{t("wallet.title")}</h1><p>{t("wallet.intro")}</p><ReadAloud /></header>
+      <header className="wallet-hero"><h1>{t("wallet.title")}</h1><p>{t("wallet.intro")}</p><ReadAloud /></header>
       <nav className="dashboard-tabs wallet-tabs" aria-label={t("wallet.tabs")}>
         {walletTabs.map((view) => {
           const Icon = icons[view];

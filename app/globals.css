@@ -59,23 +59,6 @@ html:not([lang="en"]) :is(h1,h2,h3) { letter-spacing: normal; line-height: 1.35;
 a:not([class]) { color: var(--primary-strong); text-decoration: underline; }
 
 .app-shell { min-height: 100dvh; position: relative; isolation: isolate; }
-.app-shell::before, .app-shell::after {
-  position: absolute;
-  z-index: -1;
-  inset-inline-start: 0;
-  inset-block-end: 0;
-  width: clamp(112px, 24vw, 320px);
-  aspect-ratio: 7 / 6;
-  background: url("/heritage/chikan-leaves.svg") center / contain no-repeat;
-  opacity: .03;
-  pointer-events: none;
-  content: "";
-}
-.app-shell::after {
-  inset-inline: auto 0;
-  inset-block: 65px auto;
-  transform: rotate(180deg);
-}
 .topbar {
   border-bottom: 1px solid var(--line);
   background: var(--surface);
@@ -269,22 +252,6 @@ input:is([type="checkbox"],[type="radio"]) { width: 24px; height: 24px; accent-c
   position: relative;
   overflow: hidden;
 }
-.balance-card::before {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  width: 180px;
-  height: 260px;
-  bottom: -102px;
-  right: -36px;
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-  border-radius: 90px 90px 0 0;
-  box-shadow: 0 0 0 13px color-mix(in srgb, var(--accent) 15%, transparent),
-    0 0 0 27px color-mix(in srgb, var(--accent) 12%, transparent),
-    0 0 0 41px color-mix(in srgb, var(--accent) 9%, transparent);
-  transform: rotate(26deg);
-}
-.balance-card > * { position: relative; }
 .balance-card .muted { color: var(--on-primary-muted); }
 .balance-card .stat-icon { background: var(--accent); color: var(--on-accent); }
 .balance-card .stat-value { color: var(--accent); }

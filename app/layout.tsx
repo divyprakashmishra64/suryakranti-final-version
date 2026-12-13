@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   ...(preview && { openGraph: { title: brand.name, description: brand.description, images: [preview] } }),
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FBF8F1", viewportFit: "cover" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: brand.themeColor, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="en" suppressHydrationWarning>

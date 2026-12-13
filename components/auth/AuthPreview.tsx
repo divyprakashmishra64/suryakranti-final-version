@@ -49,7 +49,8 @@ export function AuthPreview() {
         <h2>CCS Airport ↔ Munshipulia</h2>
         <p>North–South · 21 stations · 22.87 km</p>
         <p className="auth-network-next"><strong>Future East–West</strong> · Charbagh ↔ Vasant Kunj</p>
-        <p className="institution-source">{data.source === "operator" ? "EV feeders · operator updates" : "EV feeder connectivity · showcase snapshot"}</p>
+        <p className="institution-source">{data.source === "operator" ? "EV feeders · operator updates"
+          : data.source === "showcase" ? "EV feeders · showcase example" : "Live feeder updates unavailable"}</p>
         <ul className="auth-network-list">
           {previewStations.map((id) => {
             const count = data.stations.find((row) => row.station_id === id)?.feeder_count;
@@ -90,7 +91,8 @@ export function AuthPreview() {
               <span>Concourse lift · {liftLabels[row?.lift_status ?? "unknown"]}</span></li>;
           })}
         </ul>
-        <small>{data.source === "operator" ? "Lift status · operator station feed" : "Lift status · showcase readiness"}<br />
+        <small>{data.source === "operator" ? "Lift status · operator station feed"
+          : data.source === "showcase" ? "Lift status · showcase example" : "Check lift status with the station"}<br />
           Station-level tactile coverage is confirmed by station staff</small>
       </>}
     </div>)}

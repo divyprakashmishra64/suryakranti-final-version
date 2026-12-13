@@ -1,0 +1,120 @@
+import groovy.json.JsonOutput
+
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def setting = { String name ->
+    def value = providers.environmentVariable("SURYAKRANTI_ANDROID_${name}").orNull
+    value?.trim() ? value : null
+}
+
+def originSetting = setting('WEB_ORIGIN')
+def origin = new URI(originSetting ?: 'https://suryakranti.invalid')
+if (origin.scheme != 'https' || !origin.host || origin.port != -1 || origin.userInfo != null ||
+        origin.query != null || origin.fragment != null || !(origin.path in ['', '/'])) {
+    throw new GradleException('SURYAKRANTI_ANDROID_WEB_ORIGIN must be an HTTPS origin without credentials, a port, a path, a query or a fragment.')
+}
+def hostName = origin.host.toLowerCase(Locale.ROOT)
+def webOrigin = "https://${hostName}"
+def appIdSetting = setting('APPLICATION_ID')
+def appId = appIdSetting ?: 'com.example.suryakranti'
+if (!(appId ==~ /[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+/)) {
+    throw new GradleException('SURYAKRANTI_ANDROID_APPLICATION_ID must be a valid lowercase Android application ID.')
+}
+
+def versionCodeSetting = setting('VERSION_CODE')
+def releaseVersionCode = versionCodeSetting == null ? 1 : versionCodeSetting.isInteger() ? versionCodeSetting.toInteger() : 0
+if (releaseVersionCode < 1 || releaseVersionCode > 2_100_000_000) {
+    throw new GradleException('SURYAKRANTI_ANDROID_VERSION_CODE must be between 1 and 2100000000.')
+}
+def versionNameSetting = setting('VERSION_NAME')
+def uploadKey = setting('KEYSTORE')
+def uploadStorePassword = setting('STORE_PASSWORD')
+def uploadAlias = setting('KEY_ALIAS')
+def uploadKeyPassword = setting('KEY_PASSWORD')
+def hasSigning = uploadKey && uploadStorePassword && uploadAlias && uploadKeyPassword
+
+def statements = JsonOutput.toJson([[
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: [namespace: 'web', site: webOrigin.toString()],
+]]).replace('"', '\\"')
+
+def launcherResources = layout.buildDirectory.dir('generated/shared-launcher-res')
+def copyLauncherResources = tasks.register('copyLauncherResources', Sync) {
+    from('../public/icons/suryakanti-192.png') {
+        into('mipmap-xxxhdpi')
+        rename { 'ic_launcher.png' }
+    }
+    from('../public/icons/suryakanti-512.png') {
+        into('drawable-nodpi')
+        rename { 'ic_launcher_foreground.png' }
+    }
+    into(launcherResources)
+}
+
+android {
+    namespace 'com.example.suryakranti'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId appId
+        minSdk 24
+        targetSdk 36
+        versionCode releaseVersionCode
+        versionName versionNameSetting ?: '1.0.0'
+
+        manifestPlaceholders = [pwaHost: hostName, pwaStartUrl: "${webOrigin}/".toString()]
+        resValue 'string', 'asset_statements', statements
+    }
+
+    sourceSets.main.res.srcDir(launcherResources)
+
+    signingConfigs {
+        if (hasSigning) {
+            release {
+                storeFile file(uploadKey)
+                storePassword uploadStorePassword
+                keyAlias uploadAlias
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+        }
+        release {
+            if (hasSigning) signingConfig signingConfigs.release
+        }
+    }
+}
+
+def validateReleaseInputs = tasks.register('validateReleaseInputs') {
+    doLast {
+        def reservedHosts = ['example.com', 'example.net', 'example.org']
+        def reservedSuffixes = ['.invalid', '.example', '.local', '.localhost', '.test']
+        if (!originSetting || !(hostName ==~ /[a-z0-9.-]+\.[a-z][a-z0-9-]*/) ||
+                reservedHosts.any { hostName == it || hostName.endsWith(".${it}") } ||
+                reservedSuffixes.any { hostName.endsWith(it) }) {
+            throw new GradleException('Set SURYAKRANTI_ANDROID_WEB_ORIGIN to the production HTTPS origin you control.')
+        }
+        if (!appIdSetting || appId.startsWith('com.example.')) {
+            throw new GradleException('Set SURYAKRANTI_ANDROID_APPLICATION_ID to the permanent application ID for Play Console.')
+        }
+        if (!versionCodeSetting || !versionNameSetting) {
+            throw new GradleException('Set SURYAKRANTI_ANDROID_VERSION_CODE and SURYAKRANTI_ANDROID_VERSION_NAME for this release.')
+        }
+        if (!hasSigning || !file(uploadKey).isFile()) {
+            throw new GradleException('Set the Android upload keystore path, passwords and key alias in the release environment.')
+        }
+    }
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn(copyLauncherResources) }
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn(validateReleaseInputs) }
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

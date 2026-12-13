@@ -14,6 +14,9 @@ export type LocalPlace = {
   image?: string;
   source?: string;
   connectors?: string;
+  destinationType?: "area" | "railway" | "street" | "address" | "landmark";
+  address?: string;
+  aliases?: readonly string[];
 };
 
 const curatedStops = [
@@ -99,6 +102,23 @@ export const lucknowChargers = lucknowPlaces.filter((place) => place.category ==
 
 export const demoPoint: MapPoint = { lat: 26.8499, lng: 80.9477 };
 
+export const journeyPlaces: readonly LocalPlace[] = [
+  {
+    id: "aishbagh", category: "hubs", destinationType: "area", name: ["Aishbagh", "ऐशबाग़"],
+    area: ["Lucknow", "लखनऊ"], point: { lat: 26.83889, lng: 80.90597 },
+    aliases: ["Aisbagh", "Aish Bagh", "Aishbagh neighbourhood", "ऐशबाग", "ऐश बाग"],
+    source: "https://lmc.up.nic.in/pdf/Aishbagh.pdf",
+  },
+  {
+    id: "aishbagh-railway", category: "hubs", destinationType: "railway",
+    name: ["Aishbagh Railway Station", "ऐशबाग़ रेलवे स्टेशन"], area: ["Lucknow", "लखनऊ"],
+    point: { lat: 26.83736, lng: 80.90980 },
+    aliases: ["Aisbagh railway station", "Aish Bagh railway station", "Aishbagh Junction", "ASH", "ऐशबाग रेलवे स्टेशन"],
+    source: "https://www.openstreetmap.org/node/7605969608",
+  },
+  ...lucknowPlaces,
+];
+
 export function distanceMeters(from: MapPoint, to: MapPoint) {
   const radians = Math.PI / 180;
   const latChange = (to.lat - from.lat) * radians;
@@ -106,6 +126,14 @@ export function distanceMeters(from: MapPoint, to: MapPoint) {
   const a = Math.sin(latChange / 2) ** 2 +
     Math.cos(from.lat * radians) * Math.cos(to.lat * radians) * Math.sin(lngChange / 2) ** 2;
   return 12_742_000 * Math.asin(Math.sqrt(Math.min(1, a)));
+}
+
+export function journeyPin(value?: string): LocalPlace | undefined {
+  if (!value || value.length > 60 || !/^\s*-?\d{1,3}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?\s*$/.test(value)) return;
+  const [lat, lng] = value.split(",").map((part) => Number(Number(part).toFixed(5)));
+  const point = { lat, lng };
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || distanceMeters(demoPoint, point) > 25_000) return;
+  return { id: "custom-pin", category: "hubs", name: ["Map pin", "नक्शे का पिन"], area: ["Lucknow", "लखनऊ"], point };
 }
 
 export function nearestStation(point: MapPoint) {

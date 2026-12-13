@@ -46,7 +46,7 @@ export function CarbonWallet({ wallet, riderId, onUpdate }: {
   }
 
   return <div className="civic-bento wallet-bento">
-    <section className="wallet-balance civic-jali" aria-labelledby="wallet-balance-heading">
+    <section className="wallet-balance" aria-labelledby="wallet-balance-heading">
       <Coins size={27} aria-hidden="true" />
       <h2 id="wallet-balance-heading">{t("wallet.balance")}</h2>
       <p className="wallet-balance-value"><strong>{number.format(totals.balance)}</strong> SCC</p>

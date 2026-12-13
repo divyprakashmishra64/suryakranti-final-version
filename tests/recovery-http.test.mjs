@@ -44,10 +44,10 @@ test("hosted recovery validates requests, hides account existence and accepts a 
   assert.equal((await send("POST", { email, name: "x".repeat(1200) })).status, 413);
   assert.equal((await send("POST", { email: "invalid" })).status, 400);
   assert.equal((await send("POST", { email: "unknown@example.test" })).status, 204);
-  assert.equal((await send("POST", { email })).status, 204);
+  assert.equal((await send("POST", { email: " RIDER@example.test " })).status, 204);
   assert.equal((await send("PATCH", { ...reset, password: "short" })).status, 400);
   assert.equal((await send("PATCH", { ...reset, email: "unknown@example.test" })).status, 401);
-  const result = await send("PATCH", reset);
+  const result = await send("PATCH", { ...reset, email: "RIDER@EXAMPLE.TEST" });
   assert.equal(result.status, 204);
   assert.equal(result.headers.get("set-cookie"), null);
   assert.equal(await result.text(), "");

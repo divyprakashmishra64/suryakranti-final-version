@@ -1,10 +1,12 @@
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { RiderFrame } from "@/components/AppShell";
 import { AuthScreen } from "@/components/AuthScreen";
 import { Ending, HelpPage, NotificationsPage, RedeemResult, RewardsPage, SettingsPage, StationMap } from "@/components/rider/RiderPages";
 import { Consent, EntryRecorded, ExitTicket, ManualTrip, TripHistory } from "@/components/rider/TripFlow";
 import { commuterCodeMethods, showcaseEnabled } from "@/lib/services/hosted-supabase";
 import { showcaseEntry } from "@/lib/services/showcase-entry";
+import { z } from "zod";
 
 export default async function RiderPage({ params, searchParams }: {
   params: Promise<{ screen: string }>;
@@ -46,8 +48,11 @@ export default async function RiderPage({ params, searchParams }: {
       return <TripHistory />;
     case "rewards":
       return <RiderFrame><RewardsPage /></RiderFrame>;
-    case "help":
-      return <HelpPage />;
+    case "help": {
+      await connection();
+      const support = z.email().max(254).safeParse(process.env.SURYAKRANTI_SUPPORT_CONTACT?.trim());
+      return <HelpPage supportEmail={support.success ? support.data : undefined} />;
+    }
     case "settings":
       return <RiderFrame><SettingsPage /></RiderFrame>;
     case "notifications":

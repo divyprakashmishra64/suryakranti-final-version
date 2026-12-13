@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "YOUR_PLAY_APPLICATION_ID",
+      "sha256_cert_fingerprints": ["YOUR_PLAY_APP_SIGNING_CERTIFICATE_SHA256"]
+    }
+  }
+]

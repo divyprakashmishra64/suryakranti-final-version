@@ -53,7 +53,7 @@ export function AirCorridor() {
   const journey = airJourney({ destination, feeder, feederKm: feeder === "none" ? 0 : feederKm });
   const unknown = say("No current report", "ताज़ा जानकारी उपलब्ध नहीं", "ताजा खबर नाहीं मिली");
   return <div className="stack air-corridor">
-    <section className="panel stack civic-jali">
+    <section className="panel stack">
       <h2><Plane size={22} aria-hidden="true" /> {say("CCS Airport · Air to Metro", "सीसीएस हवाई अड्डा · विमान से मेट्रो", "सीसीएस हवाई अड्डा · हवाई जहाज से मेट्रो")}</h2>
       <p>{say("From Terminal 3 arrivals, follow the Metro signs to CCS Airport station. Ask airport staff for the step-free route if you have luggage or need a wheelchair. Check your airline before travelling to the former Terminals 1 or 2.", "टर्मिनल 3 के आगमन क्षेत्र से मेट्रो के संकेतों का पालन करें। सामान या व्हीलचेयर के लिए बिना सीढ़ी वाले रास्ते के बारे में एयरपोर्ट स्टाफ़ से पूछें। पुराने टर्मिनल 1 या 2 जाने से पहले अपनी एयरलाइन से पुष्टि करें।", "टर्मिनल 3 से मेट्रो क निशान देखत चला। सामान या व्हीलचेयर खातिर बिना सीढ़ी क राह स्टाफ से पूछा। पुरान टर्मिनल जाए से पहिले एयरलाइन से पक्का करा।")}</p>
       <p>{say("Escalator and luggage-coach availability", "एस्केलेटर और सामान वाले कोच की उपलब्धता")} · {unknown}</p>

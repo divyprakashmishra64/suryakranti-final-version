@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BrandWelcome } from "@/components/brand/BrandWelcome";
 
 export const metadata: Metadata = {
-  description: "Awadh’s tehzeeb, clean solar energy, and Lucknow Metro connectivity. Begin at Rumi Darwaza.",
+  description: "Cleaner travel, greener Lucknow. Explore Lucknow Metro, station assistance, and lower-carbon journeys.",
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {

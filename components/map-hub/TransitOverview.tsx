@@ -12,6 +12,7 @@ import { StreetDirections } from "./StreetDirections";
 import { useStreetRoute } from "./use-street-route";
 import { distanceLabel, stationName } from "./map-copy";
 import { TransitMap } from "./TransitMap";
+import { DestinationSearch } from "./DestinationSearch";
 
 export function TransitOverview({ point, fullMap, place, deviceLocation, initialStation, accuracy }: {
   point: MapPoint;
@@ -40,6 +41,7 @@ export function TransitOverview({ point, fullMap, place, deviceLocation, initial
 
   return <section className="map-hub-transit" aria-label={t("mapHub.transit")}>
     <Card variant="glass" className="map-hub-map-card">
+      <DestinationSearch />
       <TransitMap origin={point} stationId={station.station.id} legs={legs} selectedPlace={place} landmarks={lucknowPlaces} streetPath={street.route?.points}
         onSelect={selectStation} deviceLocation={deviceLocation} accuracy={accuracy} />
       <div className="map-hub-legend">
