@@ -5,6 +5,7 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import QRCode from "qrcode";
 
 // Run against a local production build: node tests/browser-smoke.mjs
 // Requires Node 22+, Chrome or Chromium, and an unused browser profile.
@@ -360,8 +361,45 @@ try {
   await change(".map-hub-discovery input[type=search]", "Rumi");
   await waitFor(`${element(".map-hub-places")}?.textContent.includes('Rumi Darwaza') && document.querySelectorAll('.map-hub-places article').length === 1`);
 
-  phase = "commuter trip acceptance, replay and hold";
+  phase = "ticket camera without native barcode detection";
   await go("/scan", element(".trip-log-layout form button.button-quiet"));
+  const qrFixture = (value) => {
+    const { modules } = QRCode.create(value);
+    return { size: modules.size, cells: [...modules.data] };
+  };
+  await evaluate(`(() => {
+    Object.defineProperty(window, "BarcodeDetector", { value: undefined, configurable: true });
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", { configurable: true, async value() {
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      canvas.width = canvas.height = 400;
+      const codes = ${quote([qrFixture("https://example.test/other"), qrFixture("SK-DEMO-QR-FIXTURE")])};
+      const draw = () => {
+        const { size, cells } = codes[document.documentElement.dataset.validTicket === "1" ? 1 : 0];
+        const cell = Math.floor(400 / (size + 8));
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, 400, 400);
+        context.fillStyle = "#000";
+        cells.forEach((on, index) => {
+          if (on) context.fillRect((4 + index % size) * cell, (4 + Math.floor(index / size)) * cell, cell, cell);
+        });
+      };
+      draw();
+      const stream = canvas.captureStream(8);
+      const track = stream.getVideoTracks()[0];
+      const tick = setInterval(draw, 125);
+      const stop = track.stop.bind(track);
+      track.stop = () => { clearInterval(tick); stop(); document.documentElement.dataset.cameraStopped = "1"; };
+      return stream;
+    }});
+  })()`);
+  await click(".ticket-scanner button");
+  await waitFor(`${element(".ticket-scanner [role=status]")}?.textContent.includes("reference printed")`);
+  assert.equal(await evaluate(`${element("input[name=ticketCode]")}.value`), "");
+  await evaluate('document.documentElement.dataset.validTicket = "1"');
+  await waitFor(`${element("input[name=ticketCode]")}.value === "SK-DEMO-QR-FIXTURE" && document.documentElement.dataset.cameraStopped === "1"`);
+
+  phase = "commuter trip acceptance, replay and hold";
   await click(".trip-log-layout form button.button-quiet");
   await click(".trip-log-layout form button[type=submit]");
   await waitFor(`${element(".audit-badge")}?.textContent.startsWith('MRV-')`);

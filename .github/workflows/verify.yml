@@ -43,6 +43,8 @@ jobs:
           preview_pid=$!
           SURYAKRANTI_MODE=hosted SUPABASE_URL=https://transit.example.test SUPABASE_PUBLISHABLE_KEY=test-publishable \
             SURYAKRANTI_PHONE_OTP=1 SURYAKRANTI_EMAIL_OTP=1 SURYAKRANTI_COMMUTER_SIGNUP=1 \
+            SURYAKRANTI_DATA_CONTROLLER="Staging Fixture" SURYAKRANTI_PRIVACY_CONTACT=privacy@example.test \
+            SURYAKRANTI_SUPPORT_CONTACT=support@example.test \
             node --import ./tests/ledger-provider.mjs node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3001 > "$RUNNER_TEMP/suryakranti-fixture.log" 2>&1 &
           fixture_pid=$!
           trap 'kill "$preview_pid" "$fixture_pid" 2>/dev/null || true' EXIT
@@ -53,5 +55,7 @@ jobs:
             exit 1
           fi
           npm test
+          node scripts/check-deployment.mjs "$SURYAKRANTI_TEST_ORIGIN" showcase
+          node scripts/check-deployment.mjs "$SURYAKRANTI_TEST_HOSTED_ORIGIN" hosted
           export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
           node tests/browser-smoke.mjs

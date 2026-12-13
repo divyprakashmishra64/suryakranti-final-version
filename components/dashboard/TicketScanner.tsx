@@ -12,6 +12,44 @@ type TicketDetector = {
 const formats = ["qr_code", "code_128", "aztec", "pdf417"];
 const ticketPattern = /^[A-Z0-9][A-Z0-9_-]{3,79}$/i;
 
+type ReadTicket = (video: HTMLVideoElement) => Promise<string[]>;
+
+async function ticketReader(): Promise<ReadTicket> {
+  const Detector = (window as Window & { BarcodeDetector?: TicketDetector }).BarcodeDetector;
+  let native: ReadTicket | undefined;
+  if (Detector) {
+    try {
+      const supported = await Detector.getSupportedFormats?.();
+      const usable = supported ? formats.filter((format) => supported.includes(format)) : formats;
+      // Keep native support for the additional barcode formats when available.
+      if (usable.length) {
+        const detector = new Detector({ formats: usable });
+        native = async (video) => (await detector.detect(video)).map(({ rawValue }) => rawValue);
+        if (usable.includes("qr_code")) return native;
+      }
+    } catch { /* This browser exposes the API but cannot create a QR reader. */ }
+  }
+
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Camera frames cannot be read");
+  const { default: decode } = await import("jsqr");
+  return async (video) => {
+    if (!video.videoWidth || !video.videoHeight) return [];
+    const barcodes = await native?.(video).catch(() => []) ?? [];
+    if (barcodes.some((code) => ticketPattern.test(code.trim()))) return barcodes;
+    const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+    const width = Math.max(1, Math.round(video.videoWidth * scale));
+    const height = Math.max(1, Math.round(video.videoHeight * scale));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    context.drawImage(video, 0, 0, width, height);
+    const image = context.getImageData(0, 0, width, height);
+    const result = decode(image.data, width, height);
+    return result ? [...barcodes, result.data] : barcodes;
+  };
+}
+
 export function TicketScanner({ onRead }: { onRead: (value: string) => void }) {
   const { t } = useI18n();
   const preview = useId();
@@ -27,23 +65,17 @@ export function TicketScanner({ onRead }: { onRead: (value: string) => void }) {
     const element = video.current;
 
     async function open() {
-      const Detector = (window as Window & { BarcodeDetector?: TicketDetector }).BarcodeDetector;
-      if (!element || !Detector || !navigator.mediaDevices?.getUserMedia) {
+      if (!element || !navigator.mediaDevices?.getUserMedia) {
         setMessage("trip.scannerUnsupported");
         setActive(false);
         return;
       }
       try {
-        const supported = await Detector.getSupportedFormats?.();
+        const detect = await ticketReader();
         if (disposed) return;
-        const usable = supported ? formats.filter((format) => supported.includes(format)) : formats;
-        if (!usable.length) {
-          setMessage("trip.scannerUnsupported");
-          setActive(false);
-          return;
-        }
-        const detector = new Detector({ formats: usable });
-        const camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        const camera = await navigator.mediaDevices.getUserMedia({ video: {
+          facingMode: { ideal: "environment" }, width: { ideal: 720 }, height: { ideal: 720 },
+        }, audio: false });
         if (disposed) { camera.getTracks().forEach((track) => track.stop()); return; }
         stream = camera;
         element.srcObject = camera;
@@ -51,9 +83,9 @@ export function TicketScanner({ onRead }: { onRead: (value: string) => void }) {
         async function read() {
           if (disposed || !element) return;
           try {
-            const results = await detector.detect(element);
+            const results = await detect(element);
             if (disposed) return;
-            const code = results.map(({ rawValue }) => rawValue.trim()).find((value) => ticketPattern.test(value));
+            const code = results.map((value) => value.trim()).find((value) => ticketPattern.test(value));
             if (code) {
               onRead(code.toUpperCase());
               setMessage("trip.scannerCaptured");
@@ -62,7 +94,7 @@ export function TicketScanner({ onRead }: { onRead: (value: string) => void }) {
             }
             if (results.length) setMessage("trip.scannerReference");
           } catch { /* Retry while the camera focuses. */ }
-          timer = window.setTimeout(read, 220);
+          timer = window.setTimeout(read, 300);
         }
         void read();
       } catch {

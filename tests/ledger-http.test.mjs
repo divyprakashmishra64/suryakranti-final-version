@@ -17,7 +17,7 @@ test("hosted login, logout, current roles and dMRV use verified server state", {
     windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, SURYAKRANTI_MODE: "hosted",
       SUPABASE_URL: "https://transit.example.test", SUPABASE_PUBLISHABLE_KEY: "test-publishable",
-      SURYAKRANTI_RIDE_FEED_URL: "https://transit.example.test/feed/rides",
+      SURYAKRANTI_RIDE_FEED_URL: `https://transit.example.test/feed/rides?run=${port}-${Date.now()}`,
       SURYAKRANTI_RIDE_FEED_TOKEN: "local-feed-fixture",
       SURYAKRANTI_OSRM_WALKING_URL: "https://transit.example.test/foot/route/v1/foot",
       SUPABASE_SECRET_KEY: "sb_secret_local_fixture", N8N_DMRV_WEBHOOK: "https://tickets.example.test", DMRV_WEBHOOK_KEY: "local-fixture-key",

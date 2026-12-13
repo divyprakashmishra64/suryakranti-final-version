@@ -2,6 +2,11 @@ name: Verify Android
 
 on:
   workflow_dispatch:
+    inputs:
+      web_origin:
+        description: "HTTPS staging origin for an installable test APK"
+        required: true
+        type: string
   push:
     paths: ["android/**", "public/icons/**", ".github/workflows/android.yml"]
   pull_request:
@@ -14,6 +19,8 @@ jobs:
   debug:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      SURYAKRANTI_ANDROID_WEB_ORIGIN: ${{ inputs.web_origin }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,3 +31,10 @@ jobs:
           java-version: "17"
       - name: Lint and compile the Android wrapper
         run: sh ./android/gradlew -p android --no-daemon lintDebug assembleDebug
+      - name: Save the debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: suryakranti-debug-apk
+          path: android/build/outputs/apk/debug/*.apk
+          retention-days: 3
+          if-no-files-found: error

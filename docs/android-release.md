@@ -20,7 +20,7 @@ sh ./android/gradlew -p android lintDebug assembleDebug
 
 The debug APK is under `android/build/outputs/apk/debug/`. With no origin configured it points to the reserved `suryakranti.invalid` domain so a compilation check can run without a deployed app. Set `SURYAKRANTI_ANDROID_WEB_ORIGIN` to your reachable staging HTTPS origin and rebuild for device tests. Debug builds append `.debug` to the application ID. Associate that debug ID and `gradlew signingReport`’s debug certificate only on the staging domain.
 
-The [Verify Android workflow](../.github/workflows/android.yml) runs the same lint and debug compilation checks on GitHub's Ubuntu Android SDK image. It uses the preview origin and needs no release credentials.
+The [Verify Android workflow](../.github/workflows/android.yml) runs the same lint and debug compilation checks on GitHub's Ubuntu Android SDK image. The run publishes a debug APK artifact for three days. Builds triggered by source changes use the reserved preview origin and can be checked for packaging. Once the workflow is on the repository's default branch, start it manually with the staging HTTPS origin to get an APK for handset testing. The debug build needs its own site association for a full-screen Trusted Web Activity.
 
 ## Build a signed App Bundle
 
