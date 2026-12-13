@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 15
     env:
       SURYAKRANTI_ANDROID_WEB_ORIGIN: ${{ inputs.web_origin }}
+      SURYAKRANTI_ANDROID_CENTRAL_MIRROR: "1"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,6 +30,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle
+            android/gradle.properties
+            android/gradle/wrapper/gradle-wrapper.properties
       - name: Lint and compile the Android wrapper
         run: sh ./android/gradlew -p android --no-daemon lintDebug assembleDebug
       - name: Save the debug APK
