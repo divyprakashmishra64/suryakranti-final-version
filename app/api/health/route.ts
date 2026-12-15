@@ -1,4 +1,5 @@
 import { showcaseEnabled, supabaseConfig } from "@/lib/services/hosted-supabase";
+import { sharedRateLimitHealthy } from "@/lib/services/shared-rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,11 +13,14 @@ export async function GET(request: Request) {
   const config = supabaseConfig();
   if (config) {
     try {
-      const response = await fetch(new URL("/auth/v1/health", config.origin), {
-        headers: { apikey: config.key },
-        next: { revalidate: 15 }, redirect: "error", signal: AbortSignal.timeout(2500),
-      });
-      if (response.ok) return health("ok");
+      const [response, limiterReady] = await Promise.all([
+        fetch(new URL("/auth/v1/health", config.origin), {
+          headers: { apikey: config.key },
+          next: { revalidate: 15 }, redirect: "error", signal: AbortSignal.timeout(2500),
+        }),
+        sharedRateLimitHealthy(),
+      ]);
+      if (response.ok && limiterReady) return health("ok");
     } catch { /* Monitoring receives a 503 when hosted authentication is unreachable. */ }
   }
   return health("unavailable", 503);

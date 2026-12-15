@@ -32,7 +32,7 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - name: Test authenticated APIs with local providers
-        run: node --test tests/ledger-http.test.mjs tests/recovery-http.test.mjs
+        run: node --test tests/ledger-http.test.mjs tests/recovery-http.test.mjs tests/shared-rate-limit-http.test.mjs
       - name: Test PostgreSQL policies
         run: |
           npm install --prefix .cache/ledger-sql-check --no-save --no-package-lock @electric-sql/pglite@0.6.1

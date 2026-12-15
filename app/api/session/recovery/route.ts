@@ -3,13 +3,14 @@ import { z } from "zod";
 import { signInEmail } from "@/lib/services/hosted-sign-in";
 import { showcaseEnabled, supabaseConfig } from "@/lib/services/hosted-supabase";
 import { apiError, minuteBudget, readJson, RequestBodyError, sameOrigin } from "@/lib/services/server-request";
+import { sharedMinuteBudget } from "@/lib/services/shared-rate-limit";
 
 const requestCode = z.object({ email: signInEmail }).strict();
 const resetPassword = z.object({ email: signInEmail, code: z.string().regex(/^\d{6,10}$/), password: z.string().min(12).max(72)
   .refine((value) => Buffer.byteLength(value, "utf8") <= 72) }).strict();
 const recoveryGrant = z.object({ access_token: z.string().min(1).max(3500) });
-const sendBudget = minuteBudget(2, 30);
-const verifyBudget = minuteBudget(5, 60);
+const sendBudget = sharedMinuteBudget("recovery-send", 2, 30);
+const verifyBudget = sharedMinuteBudget("recovery-verify", 5, 60);
 const bodyBudget = minuteBudget(100, 100);
 
 function configForRecovery() {
@@ -37,7 +38,8 @@ export async function POST(request: Request) {
   try {
     const input = requestCode.safeParse(await readJson(request, 1024));
     if (!input.success) return apiError(400);
-    if (!sendBudget(accountKey(input.data.email))) return apiError(429);
+    const blocked = await sendBudget(accountKey(input.data.email));
+    if (blocked) return apiError(blocked);
     const response = await authRequest(config, "recover", "POST", input.data);
     // Provider errors must not reveal whether the address is registered.
     return apiError(response.status >= 500 ? 502 : 204);
@@ -53,7 +55,8 @@ export async function PATCH(request: Request) {
     const input = resetPassword.safeParse(await readJson(request, 1024));
     if (!input.success) return apiError(400);
     const { email, code, password } = input.data;
-    if (!verifyBudget(accountKey(email))) return apiError(429);
+    const blocked = await verifyBudget(accountKey(email));
+    if (blocked) return apiError(blocked);
     const verified = await authRequest(config, "verify", "POST", { email, token: code, type: "recovery" });
     if (!verified.ok) return apiError(verified.status >= 500 ? 502 : verified.status === 429 ? 429 : 401);
     const { access_token } = recoveryGrant.parse(await verified.json());

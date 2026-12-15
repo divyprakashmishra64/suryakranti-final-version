@@ -17,6 +17,7 @@
 - In staging, test a provisioned commuter and executor with real Supabase Auth. Confirm role mismatch does not issue an app session, authentication survives a page reload, and sign-out clears the browser cookie.
 - Check that an old session cannot use the Data API after sign-out, and that a staff token stops working when its server-managed executor role is removed. Confirm ordinary commuters can read only their own verified records and assistance requests.
 - Verify email delivery, code expiry, and one-time use before enabling password recovery. Hosted recovery currently uses email codes. Adding SMS recovery or Apple sign-in requires a provider integration. Configure the intended sign-up methods in the Auth dashboard before launch.
+- Configure [shared hosted request limits](free-for-dev.md#shared-request-limits) for a multi-instance launch. Keep provider-level quotas enabled for Auth and add ingress limits for sustained traffic at the hosting edge.
 
 ## Friends leaderboard release check
 

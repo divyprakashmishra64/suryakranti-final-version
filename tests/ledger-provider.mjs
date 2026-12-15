@@ -35,6 +35,9 @@ function loginGrant(id, method = "password") {
 
 globalThis.fetch = async (input, options = {}) => {
   const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+  if (url.hostname === "rate-limit.example.test" && process.env.SURYAKRANTI_TEST_RATELIMIT_ORIGIN) {
+    return original(process.env.SURYAKRANTI_TEST_RATELIMIT_ORIGIN, options);
+  }
   const headers = new Headers(options.headers);
   const token = headers.get("Authorization")?.replace(/^Bearer /, "");
   const actor = users[token];

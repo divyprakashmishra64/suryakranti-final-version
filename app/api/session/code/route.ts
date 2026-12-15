@@ -3,11 +3,12 @@ import { z } from "zod";
 import { authProviderPost, contactFor, signInIdentifier, startHostedSession } from "@/lib/services/hosted-sign-in";
 import { commuterCodeMethods, supabaseConfig } from "@/lib/services/hosted-supabase";
 import { apiError, minuteBudget, readJson, RequestBodyError, sameOrigin } from "@/lib/services/server-request";
+import { sharedMinuteBudget } from "@/lib/services/shared-rate-limit";
 
 const sendInput = z.object({ identifier: signInIdentifier }).strict();
 const verifyInput = sendInput.extend({ code: z.string().regex(/^\d{6,10}$/) });
-const sendBudget = minuteBudget(2, 30);
-const verifyBudget = minuteBudget(5, 100);
+const sendBudget = sharedMinuteBudget("otp-send", 2, 30);
+const verifyBudget = sharedMinuteBudget("otp-verify", 5, 100);
 const requestBudget = minuteBudget(150, 150);
 
 async function submit(request: Request, verify: boolean) {
@@ -24,7 +25,8 @@ async function submit(request: Request, verify: boolean) {
     if (!methods[identifier.method]) return apiError(503);
     const contact = contactFor(identifier);
     const key = createHash("sha256").update(JSON.stringify(contact)).digest("hex");
-    if (!(verify ? verifyBudget : sendBudget)(key)) return apiError(429);
+    const blocked = await (verify ? verifyBudget : sendBudget)(key);
+    if (blocked) return apiError(blocked);
 
     if ("code" in parsed.data) {
       const response = await authProviderPost(config, "verify", {

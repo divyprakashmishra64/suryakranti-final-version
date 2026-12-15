@@ -1,14 +1,15 @@
 import { sarvamAiGateway, sarvamConfigured } from "@/lib/services/sarvam-ai-gateway";
 import { isAssistantLanguage, localSuryaReply, type SuryaExchange } from "@/lib/services/surya-intents";
 import { hostedIdentity } from "@/lib/services/hosted-supabase";
-import { minuteBudget, readBytes, RequestBodyError, sameOrigin } from "@/lib/services/server-request";
+import { readBytes, RequestBodyError, sameOrigin } from "@/lib/services/server-request";
+import { sharedMinuteBudget } from "@/lib/services/shared-rate-limit";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 const json = (body: object, status = 200) => Response.json(body, {
   status, headers: { ...headers, ...(status === 429 ? { "Retry-After": "60" } : {}) },
 });
-const cloudBudget = minuteBudget(8, 30);
+const cloudBudget = sharedMinuteBudget("voice-cloud", 8, 30);
 
 export async function GET() {
   return json({ configured: sarvamConfigured() && Boolean(await hostedIdentity()) });
@@ -39,7 +40,8 @@ export async function POST(request: Request) {
   const url = new URL(request.url);
   const action = url.searchParams.get("action");
   if (action !== "chat" && action !== "stt" && action !== "tts") return json({ mode: "local" }, 400);
-  if (!cloudBudget(identity.user.id)) return json({ mode: "local" }, 429);
+  const blocked = await cloudBudget(identity.user.id);
+  if (blocked) return json({ mode: "local" }, blocked);
   const requestedLanguage = url.searchParams.get("lang");
   const language = isAssistantLanguage(requestedLanguage) ? requestedLanguage : "en";
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(12_000)]);

@@ -4,13 +4,14 @@ import { createHash } from "node:crypto";
 import { hostedSessionDates, localIdentity, sessionCookie, sessionCookieOptions, showcaseEnabled, showcaseStaffCookie, supabaseConfig, validateHostedSession } from "@/lib/services/hosted-supabase";
 import { authProviderPost, contactFor, revokeProviderSession, signInIdentifier, startHostedSession } from "@/lib/services/hosted-sign-in";
 import { apiError, minuteBudget, readJson, RequestBodyError, sameOrigin } from "@/lib/services/server-request";
+import { sharedMinuteBudget } from "@/lib/services/shared-rate-limit";
 
 const credentials = z.object({
   role: z.enum(["rider", "reviewer"]),
   identifier: signInIdentifier,
   password: z.string().min(1).max(256),
 }).strict();
-const loginBudget = minuteBudget(8, 120);
+const loginBudget = sharedMinuteBudget("signin", 8, 120);
 const incomingLoginBudget = minuteBudget(200, 200);
 const deviceSignOutBudget = minuteBudget(3, 60);
 const privateResponse = { headers: { "Cache-Control": "no-store" } };
@@ -36,7 +37,8 @@ export async function POST(request: Request) {
     if (!parsed.success) return apiError(400);
     const { identifier, password, role } = parsed.data;
     const account = identifier.method === "email" ? identifier.email : identifier.phone;
-    if (!loginBudget(createHash("sha256").update(account).digest("hex"))) return apiError(429);
+    const blocked = await loginBudget(createHash("sha256").update(account).digest("hex"));
+    if (blocked) return apiError(blocked);
     const response = await authProviderPost(config, "token?grant_type=password", { ...contactFor(identifier), password });
     return await startHostedSession(config, response, role);
   } catch (error) { return apiError(error instanceof RequestBodyError ? error.status : 502); }

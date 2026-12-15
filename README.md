@@ -79,7 +79,7 @@ The server adapter uses `sarvam-105b` for replies, `saaras:v4` for transcription
 
 ## Production and offline behavior
 
-Use the [release checklist](docs/release-checklist.md), [hosted deployment guide](docs/hosted-deployment.md), [staging account tests](docs/auth-staging.md), and [Android release instructions](docs/android-release.md) for deployment and release.
+Use the [free development and GitHub guide](docs/free-for-dev.md), [release checklist](docs/release-checklist.md), [hosted deployment guide](docs/hosted-deployment.md), [staging account tests](docs/auth-staging.md), and [Android release instructions](docs/android-release.md) for deployment and release.
 
 ```sh
 npm run lint
